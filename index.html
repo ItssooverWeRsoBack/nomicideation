@@ -2204,6 +2204,11 @@ export const hardhatPlugin = {
     </div>
   </div>
   <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-opcodes'); setActive(this)">
+      <span class="icon">&#x2699;</span> EVM Opcodes Reference
+    </div>
+  </div>
+  <div class="tree-node">
     <div class="tree-label" onclick="toggleTree(this)">
       <span class="arrow">&#x25B6;</span>
       <span class="icon">&#x1F4A3;</span> Footguns &amp; Pitfalls
@@ -2328,6 +2333,918 @@ export const hardhatPlugin = {
     <tr><td>ERC-4626</td><td>Tokenized vaults</td><td>deposit, withdraw, convertToAssets</td></tr>
     <tr><td>ERC-2771</td><td>Meta-transactions</td><td>trustedForwarder, isTrustedForwarder</td></tr>
   </table></div>
+
+  <h2>Annotated Smart Contract Examples</h2>
+  <p>Walk through these line-by-line. Every line is commented to explain what's happening and why. These are the patterns interviewers expect you to recognize.</p>
+
+  <!-- ERC-20 Token -->
+  <div class="card card-accent">
+    <h3>ERC-20 Token (Fungible Token — like USDC, DAI, LINK)</h3>
+    <p>This is the most common smart contract standard. Every DeFi protocol, every stablecoin, every governance token implements this interface. Understanding ERC-20 is table stakes.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+// ^^^ Every Solidity file needs a license identifier. MIT is the most common
+// for open-source contracts. The compiler warns without it.
+
+pragma solidity ^0.8.20;
+// ^^^ Specifies the compiler version. 0.8+ includes built-in overflow
+// protection — arithmetic that would overflow now reverts automatically.
+
+// OpenZeppelin is the standard library for secure smart contracts.
+// Never write token logic from scratch — use audited implementations.
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+// "is ERC20, Ownable" = inheritance. This contract inherits all functions
+// from both ERC20 and Ownable. Solidity supports multiple inheritance.
+contract MyToken is ERC20, Ownable {
+
+    // uint256 = unsigned 256-bit integer. The standard number type in
+    // Solidity. Can hold values from 0 to 2^256 - 1 (a huge number).
+    // "constant" means this value is set at compile time and never changes.
+    // Constants don't use storage slots — they're embedded in bytecode.
+    uint256 public constant MAX_SUPPLY = 1_000_000 * 10**18;
+    // ^^^ 1 million tokens. We multiply by 10^18 because ERC-20 tokens
+    // use 18 decimal places by default (like ETH uses wei).
+    // 1 token = 1_000_000_000_000_000_000 (10^18) in raw units.
+
+    // The constructor runs ONCE when the contract is deployed.
+    // It cannot be called again after deployment.
+    // "initialOwner" is passed to the Ownable constructor to set who
+    // can call onlyOwner functions.
+    constructor(address initialOwner)
+        ERC20("MyToken", "MTK")  // Sets the token name and symbol
+        Ownable(initialOwner)     // Sets the contract owner
+    {
+        // _mint is an internal function from ERC20 that creates new tokens.
+        // It increases totalSupply and credits them to the specified address.
+        // This is the initial distribution — all tokens go to the owner.
+        _mint(initialOwner, MAX_SUPPLY);
+    }
+
+    // "external" = can only be called from outside the contract (not internally).
+    // "onlyOwner" = modifier from Ownable. Reverts if msg.sender != owner.
+    // This function lets the owner create new tokens (inflationary).
+    // Many tokens DON'T have this — making them fixed supply.
+    function mint(address to, uint256 amount) external onlyOwner {
+        // Check that minting won't exceed the cap.
+        // require() reverts the entire transaction if the condition is false.
+        // The string message is returned to the caller for debugging.
+        require(totalSupply() + amount <= MAX_SUPPLY, "Exceeds max supply");
+
+        // _mint increases totalSupply and adds tokens to the "to" address.
+        // Emits a Transfer event from address(0) → to (standard for mints).
+        _mint(to, amount);
+    }
+
+    // "public" = callable both externally and internally.
+    // "view" = reads state but doesn't modify it. Costs no gas when called
+    // off-chain (from ethers.js/viem). Costs gas only if called from another
+    // contract's state-changing function.
+    // "override" = this function overrides the parent's implementation.
+    function decimals() public view virtual override returns (uint8) {
+        return 18;  // Standard: 18 decimal places, same as ETH
+    }
+}
+
+// ============================================================
+// WHAT HAPPENS WHEN SOMEONE CALLS transfer(to, amount):
+// ============================================================
+// 1. The EVM receives the calldata: first 4 bytes = function selector
+//    for transfer(address,uint256) = 0xa9059cbb
+// 2. ERC20's transfer() function runs:
+//    a. Checks msg.sender has enough balance (reverts if not)
+//    b. Subtracts "amount" from sender's balance (storage write — 5000 gas)
+//    c. Adds "amount" to recipient's balance (storage write — 5000 or 20000 gas)
+//    d. Emits Transfer(from, to, amount) event (log — ~375 + 375*topics gas)
+//    e. Returns true
+// 3. Total gas: ~65,000 for a typical ERC-20 transfer
+// ============================================================
+
+// ============================================================
+// THE approve() + transferFrom() PATTERN:
+// ============================================================
+// Problem: How does a DEX (like Uniswap) move YOUR tokens?
+// Solution: Two-step authorization:
+//   Step 1: You call token.approve(uniswapRouter, amount)
+//           This says "Uniswap can spend up to 'amount' of my tokens"
+//           Stores: allowances[you][uniswap] = amount
+//   Step 2: Uniswap calls token.transferFrom(you, pool, amount)
+//           This moves YOUR tokens. It checks the allowance first,
+//           subtracts from the allowance, then transfers.
+// This is why you see "Approve" transactions before swaps on Etherscan.
+// ============================================================</code></pre>
+  </div>
+
+  <!-- ERC-721 NFT -->
+  <div class="card card-green">
+    <h3>ERC-721 NFT (Non-Fungible Token — unique digital assets)</h3>
+    <p>Each token has a unique ID. Used for art (Bored Apes), game items, domain names (ENS), real-world asset tokenization, and membership passes.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+// ERC721URIStorage adds per-token metadata URI storage.
+// Each NFT can point to a different JSON file (usually on IPFS).
+contract MyNFT is ERC721, ERC721URIStorage, Ownable {
+
+    // This counter tracks the next token ID to mint.
+    // Starts at 0 and increments by 1 each mint.
+    // Using a simple counter is cheaper than tracking all minted IDs.
+    uint256 private _nextTokenId;
+
+    // Mint price in wei. 0.05 ETH = 50000000000000000 wei.
+    // "immutable" means set once in constructor, then never changes.
+    // Like constant but can be set at deploy time (not just compile time).
+    // Immutable values are stored in bytecode, not storage — cheaper to read.
+    uint256 public immutable mintPrice;
+
+    // Maximum number of NFTs that can ever exist in this collection.
+    uint256 public immutable maxSupply;
+
+    // mapping = hash table. Maps an address to a boolean.
+    // Used to track which addresses have already minted (one per wallet).
+    mapping(address => bool) public hasMinted;
+
+    constructor(uint256 _mintPrice, uint256 _maxSupply)
+        ERC721("MyNFT", "MNFT")    // Collection name and symbol
+        Ownable(msg.sender)         // Deployer becomes owner
+    {
+        mintPrice = _mintPrice;
+        maxSupply = _maxSupply;
+    }
+
+    // "payable" = this function can receive ETH.
+    // Without payable, sending ETH to this function reverts.
+    // msg.value = the amount of ETH sent with this transaction (in wei).
+    function mint(string memory tokenURI) external payable {
+        // --- CHECKS --- (validate all conditions before changing state)
+
+        // Verify the caller sent enough ETH
+        require(msg.value >= mintPrice, "Insufficient payment");
+
+        // Verify we haven't exceeded the collection size
+        require(_nextTokenId < maxSupply, "Sold out");
+
+        // Verify this address hasn't already minted (1 per wallet)
+        // This is a common anti-whale mechanism
+        require(!hasMinted[msg.sender], "Already minted");
+
+        // --- EFFECTS --- (update state)
+
+        // Record that this address has minted
+        hasMinted[msg.sender] = true;
+
+        // Get the current token ID and increment the counter
+        // This is a post-increment: tokenId gets the CURRENT value,
+        // then _nextTokenId increases by 1
+        uint256 tokenId = _nextTokenId++;
+
+        // --- INTERACTIONS --- (external calls last — CEI pattern)
+
+        // _safeMint does two things:
+        // 1. Creates the NFT (assigns ownership, increases balance)
+        // 2. If "to" is a contract, calls onERC721Received() on it
+        //    This prevents NFTs from being sent to contracts that can't
+        //    handle them (they'd be stuck forever). "safe" = this check.
+        _safeMint(msg.sender, tokenId);
+
+        // Store the metadata URI for this specific token.
+        // tokenURI typically points to a JSON file like:
+        // {
+        //   "name": "My NFT #42",
+        //   "description": "A unique digital collectible",
+        //   "image": "ipfs://QmHash.../42.png",
+        //   "attributes": [{"trait_type": "Color", "value": "Blue"}]
+        // }
+        _setTokenURI(tokenId, tokenURI);
+    }
+
+    // Allow the contract owner to withdraw collected ETH.
+    // Without this function, ETH sent to the contract is stuck forever!
+    function withdraw() external onlyOwner {
+        // address(this).balance = the ETH balance of THIS contract
+        uint256 balance = address(this).balance;
+        require(balance > 0, "No funds");
+
+        // .call{value: balance}("") is the recommended way to send ETH.
+        // Returns (bool success, bytes memory data).
+        // We ignore data (empty string calldata means just send ETH).
+        (bool success, ) = payable(owner()).call{value: balance}("");
+        require(success, "Withdrawal failed");
+    }
+
+    // --- Required overrides for Solidity's inheritance system ---
+    // When two parent contracts define the same function,
+    // the child MUST explicitly override to resolve the conflict.
+
+    function tokenURI(uint256 tokenId)
+        public view override(ERC721, ERC721URIStorage)
+        returns (string memory)
+    {
+        return super.tokenURI(tokenId);
+        // super.tokenURI calls the most-derived parent's implementation
+        // (ERC721URIStorage in this case, which checks for stored URI first)
+    }
+
+    function supportsInterface(bytes4 interfaceId)
+        public view override(ERC721, ERC721URIStorage)
+        returns (bool)
+    {
+        return super.supportsInterface(interfaceId);
+        // ERC-165 interface detection: allows other contracts and tools
+        // to ask "do you implement ERC-721?" and get a yes/no answer.
+        // This is how marketplaces (OpenSea) detect what a contract supports.
+    }
+}
+
+// ============================================================
+// THE APPROVAL PATTERN FOR NFTs:
+// ============================================================
+// Similar to ERC-20, but for individual tokens or entire collections:
+//
+// approve(spender, tokenId)
+//   → "This address can transfer THIS SPECIFIC token on my behalf"
+//   → Used when listing on a marketplace (approve OpenSea for token #42)
+//
+// setApprovalForAll(operator, true)
+//   → "This address can transfer ALL my tokens in this collection"
+//   → Used when you trust a marketplace with your entire collection
+//   → More convenient but higher risk (one phishing tx = lose everything)
+// ============================================================</code></pre>
+  </div>
+
+  <!-- ERC-4626 Vault -->
+  <div class="card card-purple">
+    <h3>ERC-4626 Tokenized Vault (DeFi yield vault — like Yearn, Aave deposits)</h3>
+    <p>The standard for yield-bearing vaults. Users deposit an asset (e.g., USDC), receive share tokens representing their portion of the vault, and the vault's strategy earns yield. When they withdraw, they get back more than they deposited.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+// ERC4626 inherits from ERC20 — the vault shares ARE an ERC-20 token.
+// Depositing USDC into a Yearn vault gives you yvUSDC shares.
+contract YieldVault is ERC4626, Ownable {
+
+    // Annual percentage yield (in basis points: 500 = 5.00%)
+    // 1 basis point = 0.01%. This is how yields are expressed in DeFi.
+    uint256 public annualYieldBps;
+
+    // Timestamp of last yield accrual — used to calculate
+    // how much yield has accumulated since the last update.
+    uint256 public lastAccrualTimestamp;
+
+    // Total assets under management, updated when yield accrues.
+    // This grows over time as the strategy earns yield.
+    uint256 private _totalManagedAssets;
+
+    constructor(
+        IERC20 asset_,          // The underlying token (e.g., USDC)
+        uint256 _yieldBps       // Annual yield in basis points
+    )
+        ERC4626(asset_)                          // Set the underlying asset
+        ERC20("Yield Vault Shares", "yvTOKEN")   // Share token name/symbol
+        Ownable(msg.sender)
+    {
+        annualYieldBps = _yieldBps;
+        lastAccrualTimestamp = block.timestamp;
+        // block.timestamp = the current block's Unix timestamp (seconds).
+        // Set by the block proposer. Can be slightly manipulated (~12s range)
+        // but reliable enough for yield calculations.
+    }
+
+    // Override totalAssets() — this is THE key function in ERC-4626.
+    // It returns the total value of assets the vault holds.
+    // The ratio of totalAssets / totalSupply determines the share price.
+    // As totalAssets grows (from yield), each share is worth more.
+    function totalAssets() public view override returns (uint256) {
+        return _totalManagedAssets + _pendingYield();
+    }
+
+    // Calculate yield that has accumulated since last accrual.
+    // This is a simplified linear yield model.
+    function _pendingYield() internal view returns (uint256) {
+        if (_totalManagedAssets == 0) return 0;
+
+        // How many seconds have passed since last accrual
+        uint256 elapsed = block.timestamp - lastAccrualTimestamp;
+
+        // yield = principal * rate * time / (365 days * 10000 bps)
+        // We multiply before dividing to minimize rounding errors
+        // (Solidity has no floating point — integer math only).
+        return (_totalManagedAssets * annualYieldBps * elapsed)
+            / (365 days * 10_000);
+        // "365 days" is a Solidity time literal = 365 * 24 * 60 * 60 seconds
+        // 10_000 converts basis points to a ratio (500 bps / 10000 = 0.05)
+    }
+
+    // Called before deposits and withdrawals to update the yield state.
+    // This "crystallizes" pending yield into the managed assets total.
+    function _accrueYield() internal {
+        uint256 yield_ = _pendingYield();
+        if (yield_ > 0) {
+            _totalManagedAssets += yield_;
+        }
+        lastAccrualTimestamp = block.timestamp;
+    }
+
+    // Override deposit to accrue yield first, then process the deposit.
+    // "assets" = the amount of underlying token (e.g., USDC) to deposit.
+    // Returns "shares" = the vault tokens minted to the depositor.
+    function deposit(uint256 assets, address receiver)
+        public override returns (uint256)
+    {
+        _accrueYield();  // Update yield before calculating share price
+        _totalManagedAssets += assets;  // Add deposited assets to the pool
+        return super.deposit(assets, receiver);
+        // super.deposit() handles:
+        // 1. transferFrom(msg.sender, vault, assets) — pulls tokens from user
+        // 2. Calculates shares = assets * totalSupply / totalAssets
+        //    (how many shares is this deposit worth at current share price?)
+        // 3. _mint(receiver, shares) — create share tokens
+        // 4. Emits Deposit(sender, receiver, assets, shares) event
+    }
+
+    // Override withdraw to accrue yield first, then process the withdrawal.
+    // "assets" = how much underlying token the user wants back.
+    // The function burns the corresponding amount of share tokens.
+    function withdraw(uint256 assets, address receiver, address owner_)
+        public override returns (uint256)
+    {
+        _accrueYield();
+        _totalManagedAssets -= assets;  // Remove withdrawn assets from pool
+        return super.withdraw(assets, receiver, owner_);
+        // super.withdraw() handles:
+        // 1. Calculates shares = assets * totalSupply / totalAssets
+        //    (how many shares must be burned for this withdrawal?)
+        // 2. _burn(owner, shares) — destroy share tokens
+        // 3. transfer(receiver, assets) — send underlying tokens to receiver
+        // 4. Emits Withdraw(sender, receiver, owner, assets, shares) event
+    }
+
+    // Owner can update the yield rate.
+    function setYield(uint256 newYieldBps) external onlyOwner {
+        _accrueYield();  // Crystallize yield at old rate before changing
+        annualYieldBps = newYieldBps;
+    }
+}
+
+// ============================================================
+// HOW THE SHARE PRICE WORKS (the core concept):
+// ============================================================
+//
+// Day 0: Alice deposits 1000 USDC
+//   totalAssets = 1000, totalSupply = 1000 shares
+//   Share price = 1000/1000 = $1.00 per share
+//   Alice gets 1000 shares
+//
+// Day 30: Vault earns 5% APY → ~4.1 USDC yield accrued
+//   totalAssets = 1004.1, totalSupply = 1000 shares
+//   Share price = 1004.1/1000 = $1.0041 per share
+//
+// Day 30: Bob deposits 1000 USDC
+//   Shares minted = 1000 / 1.0041 = 995.9 shares
+//   Bob gets FEWER shares because each share is now worth more
+//
+// Day 60: Both withdraw all shares
+//   Alice: 1000 shares * $1.0082 = 1008.2 USDC (earned ~$8.20)
+//   Bob:   995.9 shares * $1.0082 = 1004.1 USDC (earned ~$4.10)
+//   Alice earned more because she was in the vault longer.
+//
+// This is how ALL yield-bearing tokens work (stETH, yvTokens, aTokens).
+// ============================================================</code></pre>
+  </div>
+
+  <!-- Simple DEX / AMM -->
+  <div class="card card-teal">
+    <h3>Automated Market Maker (AMM) — Simplified Uniswap-style DEX</h3>
+    <p>The core mechanism behind decentralized exchanges. Instead of order books, AMMs use a mathematical formula (x * y = k) to determine prices from liquidity pools.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
+// A simplified constant-product AMM (x * y = k).
+// This is how Uniswap V2 works at its core.
+contract SimpleAMM {
+    // SafeERC20 wraps token calls to handle non-standard tokens (like USDT)
+    // that don't return a boolean from transfer(). Without this, those
+    // tokens would cause the contract to revert on every transfer.
+    using SafeERC20 for IERC20;
+
+    IERC20 public immutable tokenA;  // e.g., WETH
+    IERC20 public immutable tokenB;  // e.g., USDC
+
+    // Reserves: how much of each token the pool holds.
+    // These two numbers determine the price.
+    uint256 public reserveA;
+    uint256 public reserveB;
+
+    // LP (Liquidity Provider) shares — track each provider's portion
+    // of the pool. Similar to vault shares in ERC-4626.
+    mapping(address => uint256) public lpShares;
+    uint256 public totalLpShares;
+
+    // Events allow off-chain indexing and frontend updates.
+    // Indexed parameters are searchable in logs (up to 3 per event).
+    event Swap(
+        address indexed user,
+        address indexed tokenIn,
+        uint256 amountIn,
+        uint256 amountOut
+    );
+    event LiquidityAdded(address indexed provider, uint256 amountA, uint256 amountB);
+    event LiquidityRemoved(address indexed provider, uint256 amountA, uint256 amountB);
+
+    constructor(address _tokenA, address _tokenB) {
+        tokenA = IERC20(_tokenA);
+        tokenB = IERC20(_tokenB);
+    }
+
+    // Add liquidity to the pool. Users must provide BOTH tokens
+    // in the correct ratio (matching the current pool ratio).
+    function addLiquidity(uint256 amountA, uint256 amountB) external {
+        // Pull tokens from the caller into the pool.
+        // safeTransferFrom reverts if the transfer fails (including
+        // if the user hasn't approved this contract to spend their tokens).
+        tokenA.safeTransferFrom(msg.sender, address(this), amountA);
+        tokenB.safeTransferFrom(msg.sender, address(this), amountB);
+
+        // Calculate LP shares to mint.
+        // First depositor sets the initial ratio and gets shares = amountA.
+        // Subsequent depositors get shares proportional to their contribution.
+        uint256 shares;
+        if (totalLpShares == 0) {
+            shares = amountA;  // First depositor: arbitrary share amount
+        } else {
+            // shares = existing_shares * (new_deposit / existing_reserves)
+            // We use the minimum of the two ratios to prevent manipulation
+            shares = min(
+                (amountA * totalLpShares) / reserveA,
+                (amountB * totalLpShares) / reserveB
+            );
+        }
+
+        // Update state
+        lpShares[msg.sender] += shares;
+        totalLpShares += shares;
+        reserveA += amountA;
+        reserveB += amountB;
+
+        emit LiquidityAdded(msg.sender, amountA, amountB);
+    }
+
+    // Swap tokenA for tokenB (or vice versa).
+    // This is the core AMM function — the heart of every DEX.
+    function swap(
+        address tokenIn,        // Which token you're selling
+        uint256 amountIn,       // How much you're selling
+        uint256 minAmountOut    // Minimum you'll accept (slippage protection)
+    ) external returns (uint256 amountOut) {
+        // Determine which direction the swap goes
+        bool isAtoB = (tokenIn == address(tokenA));
+        require(isAtoB || tokenIn == address(tokenB), "Invalid token");
+
+        // Get the current reserves for input and output tokens
+        (uint256 resIn, uint256 resOut) = isAtoB
+            ? (reserveA, reserveB)
+            : (reserveB, reserveA);
+
+        // Pull the input tokens from the user
+        IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);
+
+        // ============================================================
+        // THE CONSTANT PRODUCT FORMULA: x * y = k
+        // ============================================================
+        // Before swap: resIn * resOut = k
+        // After swap:  (resIn + amountIn) * (resOut - amountOut) = k
+        //
+        // Solving for amountOut:
+        //   amountOut = (resOut * amountIn) / (resIn + amountIn)
+        //
+        // Apply 0.3% fee (Uniswap V2 standard):
+        //   amountInWithFee = amountIn * 997 (keeping 3 per 1000 as fee)
+        //   amountOut = (resOut * amountInWithFee) / (resIn * 1000 + amountInWithFee)
+        // ============================================================
+
+        uint256 amountInWithFee = amountIn * 997;
+        amountOut = (resOut * amountInWithFee) / (resIn * 1000 + amountInWithFee);
+
+        // Slippage protection: revert if output is less than minimum.
+        // Without this, front-runners can sandwich your trade
+        // (buy before you, inflate price, you buy at worse price, they sell).
+        require(amountOut >= minAmountOut, "Slippage exceeded");
+
+        // Update reserves
+        if (isAtoB) {
+            reserveA += amountIn;
+            reserveB -= amountOut;
+        } else {
+            reserveB += amountIn;
+            reserveA -= amountOut;
+        }
+
+        // Send output tokens to the user
+        IERC20(isAtoB ? address(tokenB) : address(tokenA))
+            .safeTransfer(msg.sender, amountOut);
+
+        emit Swap(msg.sender, tokenIn, amountIn, amountOut);
+    }
+
+    // Remove liquidity — burn LP shares, receive proportional tokens back.
+    function removeLiquidity(uint256 shares) external {
+        require(lpShares[msg.sender] >= shares, "Insufficient shares");
+
+        // Calculate proportional amounts of each token to return.
+        // If you own 10% of LP shares, you get 10% of each reserve.
+        uint256 amountA = (reserveA * shares) / totalLpShares;
+        uint256 amountB = (reserveB * shares) / totalLpShares;
+
+        // Update state BEFORE external calls (CEI pattern — prevents reentrancy)
+        lpShares[msg.sender] -= shares;
+        totalLpShares -= shares;
+        reserveA -= amountA;
+        reserveB -= amountB;
+
+        // Transfer tokens to the user
+        tokenA.safeTransfer(msg.sender, amountA);
+        tokenB.safeTransfer(msg.sender, amountB);
+
+        emit LiquidityRemoved(msg.sender, amountA, amountB);
+    }
+
+    // Helper: return the smaller of two values
+    function min(uint256 a, uint256 b) internal pure returns (uint256) {
+        return a < b ? a : b;
+        // "pure" = doesn't read or modify state. A true function in the
+        // mathematical sense — same inputs always produce same outputs.
+    }
+}
+
+// ============================================================
+// HOW THE PRICE IS DETERMINED (x * y = k):
+// ============================================================
+//
+// Pool has 100 ETH (tokenA) and 300,000 USDC (tokenB)
+//   k = 100 * 300,000 = 30,000,000
+//   Price of 1 ETH = 300,000 / 100 = 3,000 USDC
+//
+// Someone buys 1 ETH:
+//   amountIn = 3,009.03 USDC (after 0.3% fee)
+//   New reserves: 99 ETH, 303,009.03 USDC
+//   New price: 303,009.03 / 99 = 3,060.70 USDC per ETH
+//   The price went UP because buying ETH reduces ETH supply in the pool.
+//
+// This is "price impact" — bigger trades move the price more.
+// This is also why slippage protection (minAmountOut) is critical.
+//
+// IMPERMANENT LOSS: If you provide liquidity and the price moves,
+// you end up with less value than if you'd just held the tokens.
+// The AMM rebalances your position as the price moves — you sell the
+// appreciating asset and buy the depreciating one automatically.
+// ============================================================</code></pre>
+  </div>
+
+  <!-- Multisig / Governance -->
+  <div class="card card-orange">
+    <h3>Multisig Wallet (Simplified Safe/Gnosis pattern)</h3>
+    <p>A wallet that requires multiple signatures to execute transactions. Used by DAOs, protocol treasuries, and teams to prevent single points of failure. This is how billions of dollars in DeFi are secured.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract SimpleMultisig {
+    // --- Events ---
+    // Events are crucial for multisigs — they're how frontends
+    // know a transaction was proposed, confirmed, or executed.
+    event TxProposed(uint256 indexed txId, address indexed to, uint256 value, bytes data);
+    event TxConfirmed(uint256 indexed txId, address indexed signer);
+    event TxExecuted(uint256 indexed txId);
+
+    // List of authorized signers (e.g., 3 team members)
+    address[] public signers;
+
+    // How many signers must confirm before execution (e.g., 2 of 3)
+    uint256 public required;
+
+    // Quick lookup: is this address a signer?
+    // Mappings are O(1) lookup — much faster than iterating an array.
+    mapping(address => bool) public isSigner;
+
+    // Each proposed transaction is stored as a struct.
+    // Structs group related data together (like a class without methods).
+    struct Transaction {
+        address to;          // Destination address
+        uint256 value;       // ETH to send (in wei)
+        bytes data;          // Calldata (encoded function call, or empty for plain ETH send)
+        bool executed;       // Has this been executed?
+        uint256 confirmCount; // How many signers have confirmed
+    }
+
+    // Array of all proposed transactions. txId = index in this array.
+    Transaction[] public transactions;
+
+    // Track which signers have confirmed which transactions.
+    // mapping(txId => mapping(signer => hasConfirmed))
+    // Nested mappings are common in Solidity for 2D lookups.
+    mapping(uint256 => mapping(address => bool)) public hasConfirmed;
+
+    // Modifier: reusable function guard.
+    // The _ (underscore) is where the modified function's body executes.
+    // If require fails, the underscore is never reached and the function reverts.
+    modifier onlySigner() {
+        require(isSigner[msg.sender], "Not a signer");
+        _;  // ← Execute the function body here
+    }
+
+    // "memory" = the array exists only during this function call,
+    // not in permanent storage. Cheaper than storage for temporary data.
+    constructor(address[] memory _signers, uint256 _required) {
+        require(_signers.length >= _required, "Not enough signers");
+        require(_required > 0, "Need at least 1 confirmation");
+
+        for (uint256 i = 0; i < _signers.length; i++) {
+            address signer = _signers[i];
+            require(signer != address(0), "Zero address");
+            require(!isSigner[signer], "Duplicate signer");
+
+            isSigner[signer] = true;
+            signers.push(signer);
+        }
+        required = _required;
+    }
+
+    // Step 1: Any signer proposes a transaction
+    function propose(address to, uint256 value, bytes calldata data)
+        external onlySigner returns (uint256 txId)
+    {
+        // "calldata" = read-only reference to the function's input data.
+        // Cheaper than "memory" because it doesn't copy the data.
+        // Can only be used for external function parameters.
+
+        txId = transactions.length;  // Next available index
+
+        transactions.push(Transaction({
+            to: to,
+            value: value,
+            data: data,
+            executed: false,
+            confirmCount: 0
+        }));
+
+        emit TxProposed(txId, to, value, data);
+    }
+
+    // Step 2: Signers confirm (vote yes on) a proposed transaction
+    function confirm(uint256 txId) external onlySigner {
+        require(txId < transactions.length, "Tx doesn't exist");
+        require(!transactions[txId].executed, "Already executed");
+        require(!hasConfirmed[txId][msg.sender], "Already confirmed");
+
+        // Record this signer's confirmation
+        hasConfirmed[txId][msg.sender] = true;
+        transactions[txId].confirmCount++;
+
+        emit TxConfirmed(txId, msg.sender);
+    }
+
+    // Step 3: Once enough confirmations, any signer can execute
+    function execute(uint256 txId) external onlySigner {
+        Transaction storage txn = transactions[txId];
+        // "storage" = this is a REFERENCE to the actual storage slot,
+        // not a copy. Changes to txn directly modify the stored data.
+        // Using "memory" here would create a copy, and changes wouldn't persist.
+
+        require(!txn.executed, "Already executed");
+        require(txn.confirmCount >= required, "Not enough confirmations");
+
+        // Mark as executed BEFORE making the external call (CEI pattern).
+        // This prevents reentrancy: if the called contract tries to
+        // call execute() again, it will fail the "already executed" check.
+        txn.executed = true;
+
+        // Execute the transaction.
+        // .call{value: txn.value}(txn.data) sends ETH and/or calls a function.
+        // This is a low-level call — it forwards all available gas
+        // and returns (success, returnData).
+        (bool success, ) = txn.to.call{value: txn.value}(txn.data);
+        require(success, "Execution failed");
+
+        emit TxExecuted(txId);
+    }
+
+    // Allow the contract to receive ETH (for the treasury).
+    // Without this, sending ETH to the contract address reverts.
+    // "receive" is a special function called when ETH is sent with
+    // no calldata (plain ETH transfer).
+    receive() external payable {}
+}
+
+// ============================================================
+// EXAMPLE USAGE:
+// ============================================================
+// 1. Deploy with 3 signers, require 2 confirmations
+//    constructor([alice, bob, carol], 2)
+//
+// 2. Alice proposes sending 10 ETH to a contractor:
+//    propose(contractorAddress, 10 ether, "")
+//    → Returns txId = 0
+//
+// 3. Alice and Bob both confirm:
+//    alice: confirm(0) → confirmCount = 1
+//    bob:   confirm(0) → confirmCount = 2 (meets threshold!)
+//
+// 4. Anyone (signer) can now execute:
+//    execute(0) → sends 10 ETH to contractor
+//
+// For calling another contract (not just sending ETH):
+//    bytes memory data = abi.encodeWithSignature(
+//        "transfer(address,uint256)",
+//        recipient,
+//        amount
+//    );
+//    propose(tokenAddress, 0, data);
+//    → This would call token.transfer(recipient, amount) when executed
+// ============================================================</code></pre>
+  </div>
+
+  <!-- Staking Contract -->
+  <div class="card card-red">
+    <h3>Staking Contract (Lock tokens, earn rewards)</h3>
+    <p>Users lock tokens for a period of time and earn additional tokens as rewards. Common in DeFi for governance participation, liquidity mining, and protocol security.</p>
+    <pre><code>// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
+// ReentrancyGuard provides the "nonReentrant" modifier.
+// Critical for any contract that transfers tokens, because
+// a malicious token's transfer function could re-enter this contract.
+contract StakingPool is ReentrancyGuard {
+    using SafeERC20 for IERC20;
+
+    IERC20 public immutable stakingToken;   // Token users stake (e.g., UNI)
+    IERC20 public immutable rewardToken;    // Token given as reward (e.g., USDC)
+
+    // --- Reward tracking (the "reward per token" accumulator pattern) ---
+    // This is the standard pattern used by Synthetix and most DeFi staking.
+    // Instead of tracking rewards per user, we track a global "reward per
+    // staked token" that increases over time. Each user's unclaimed reward
+    // is: staked_amount * (current_rate - rate_when_they_last_claimed).
+
+    uint256 public rewardRate;              // Rewards distributed per second
+    uint256 public lastUpdateTime;          // Last time rewards were calculated
+    uint256 public rewardPerTokenStored;    // Accumulated reward per staked token
+    uint256 public totalStaked;             // Total tokens staked by all users
+
+    // Per-user state
+    struct UserInfo {
+        uint256 stakedAmount;               // How many tokens this user has staked
+        uint256 rewardPerTokenPaid;         // rewardPerToken snapshot at last claim
+        uint256 pendingRewards;             // Accumulated unclaimed rewards
+    }
+    mapping(address => UserInfo) public users;
+
+    event Staked(address indexed user, uint256 amount);
+    event Withdrawn(address indexed user, uint256 amount);
+    event RewardClaimed(address indexed user, uint256 reward);
+
+    constructor(address _stakingToken, address _rewardToken, uint256 _rewardRate) {
+        stakingToken = IERC20(_stakingToken);
+        rewardToken = IERC20(_rewardToken);
+        rewardRate = _rewardRate;
+        lastUpdateTime = block.timestamp;
+    }
+
+    // Calculate the current reward per staked token.
+    // This grows linearly over time: every second, rewardRate tokens
+    // are distributed proportionally across all stakers.
+    function rewardPerToken() public view returns (uint256) {
+        if (totalStaked == 0) return rewardPerTokenStored;
+
+        return rewardPerTokenStored + (
+            (block.timestamp - lastUpdateTime) * rewardRate * 1e18 / totalStaked
+        );
+        // We multiply by 1e18 for precision — Solidity has no decimals.
+        // Without this, small rewards would round to 0.
+        // This is called "fixed-point arithmetic" or "wad math."
+    }
+
+    // Calculate how much reward a specific user has earned.
+    function earned(address user) public view returns (uint256) {
+        UserInfo storage u = users[user];
+        return u.pendingRewards + (
+            u.stakedAmount * (rewardPerToken() - u.rewardPerTokenPaid) / 1e18
+        );
+        // (rewardPerToken - userSnapshot) = new rewards per token since last update
+        // Multiply by staked amount = total new rewards for this user
+        // Divide by 1e18 to undo the precision multiplier
+    }
+
+    // Internal function: update reward state before any stake/withdraw/claim.
+    // This MUST be called before changing any user's staked amount,
+    // otherwise their reward calculation will be wrong.
+    modifier updateReward(address user) {
+        rewardPerTokenStored = rewardPerToken();
+        lastUpdateTime = block.timestamp;
+
+        if (user != address(0)) {
+            users[user].pendingRewards = earned(user);
+            users[user].rewardPerTokenPaid = rewardPerTokenStored;
+        }
+        _;  // Then execute the actual function
+    }
+
+    // Stake tokens into the pool
+    function stake(uint256 amount)
+        external
+        nonReentrant               // Prevent reentrancy
+        updateReward(msg.sender)   // Snapshot rewards before changing balance
+    {
+        require(amount > 0, "Cannot stake 0");
+
+        users[msg.sender].stakedAmount += amount;
+        totalStaked += amount;
+
+        // Pull tokens from user into this contract.
+        // User must have called stakingToken.approve(thisContract, amount) first.
+        stakingToken.safeTransferFrom(msg.sender, address(this), amount);
+
+        emit Staked(msg.sender, amount);
+    }
+
+    // Withdraw staked tokens
+    function withdraw(uint256 amount)
+        external
+        nonReentrant
+        updateReward(msg.sender)
+    {
+        require(amount > 0, "Cannot withdraw 0");
+        require(users[msg.sender].stakedAmount >= amount, "Insufficient stake");
+
+        // Update state BEFORE transfer (CEI pattern)
+        users[msg.sender].stakedAmount -= amount;
+        totalStaked -= amount;
+
+        // Send staked tokens back to user
+        stakingToken.safeTransfer(msg.sender, amount);
+
+        emit Withdrawn(msg.sender, amount);
+    }
+
+    // Claim accumulated rewards
+    function claimReward()
+        external
+        nonReentrant
+        updateReward(msg.sender)
+    {
+        uint256 reward = users[msg.sender].pendingRewards;
+        if (reward > 0) {
+            // Zero out pending rewards BEFORE transfer (CEI pattern)
+            users[msg.sender].pendingRewards = 0;
+
+            // Send reward tokens to user
+            rewardToken.safeTransfer(msg.sender, reward);
+
+            emit RewardClaimed(msg.sender, reward);
+        }
+    }
+}
+
+// ============================================================
+// HOW THE REWARD MATH WORKS:
+// ============================================================
+//
+// rewardRate = 100 tokens/second, distributed across all stakers
+//
+// Second 0: Alice stakes 400, Bob stakes 600 (total = 1000)
+//   Per second: Alice earns 40 tokens, Bob earns 60 tokens
+//   rewardPerToken grows by 100/1000 = 0.1 per second
+//
+// Second 100: rewardPerToken = 10.0
+//   Alice earned: 400 * 10.0 = 4000 tokens
+//   Bob earned: 600 * 10.0 = 6000 tokens
+//
+// Second 100: Carol stakes 1000 (total now = 2000)
+//   Per second: Alice=20, Bob=30, Carol=50
+//   rewardPerToken grows by 100/2000 = 0.05 per second
+//   Carol's snapshot = 10.0 (she starts earning from here)
+//
+// Second 200: rewardPerToken = 10.0 + (100 * 0.05) = 15.0
+//   Alice: 400 * (15.0 - 0) = 6000 tokens total
+//   Bob: 600 * (15.0 - 0) = 9000 tokens total
+//   Carol: 1000 * (15.0 - 10.0) = 5000 tokens total
+//
+// This pattern is O(1) per operation — no loops over all users!
+// That's why it scales to millions of stakers.
+// ============================================================</code></pre>
+  </div>
 </div>
 
 <div id="crypto-network" class="section">
@@ -2431,6 +3348,158 @@ function transfer(address to, uint256 amount) external returns (bool success);</
   </table></div>
 
   <div class="card card-orange"><h3>L2 Gas Differences</h3><p>L2 networks have different fee models. On Optimism/Base: total fee = L2 execution fee + L1 data availability fee. A $0.01 L2 execution might cost $0.10-1.00 total due to L1 data posting. This is why L2 simulation in Hardhat requires chain-specific gas overrides.</p></div>
+</div>
+
+<!-- EVM OPCODES REFERENCE -->
+<div id="crypto-opcodes" class="section">
+  <h1>EVM Opcodes Reference</h1>
+  <p class="subtitle">The instruction set of the Ethereum Virtual Machine. Every smart contract compiles down to these operations. Understanding opcodes helps you reason about gas costs, security, and what the EVM is actually doing under the hood.</p>
+
+  <div class="callout callout-info">
+    <strong>How to read this:</strong> Each opcode has a hex value (0x00-0xFF), a gas cost, and a stack effect. The EVM is a stack machine — operations pop values off the stack, compute, and push results back. There are no registers. The stack holds 256-bit (32-byte) values and has a maximum depth of 1024.
+  </div>
+
+  <h2>Arithmetic &amp; Comparison</h2>
+  <p>The core math operations. All operate on 256-bit unsigned integers unless noted. Solidity 0.8+ adds overflow checks around these (via compiler-generated code, not at the opcode level).</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>STOP</code></td><td>0x00</td><td>0</td><td>Halts execution. The transaction succeeds with no return data. Equivalent to reaching the end of a function that returns nothing.</td></tr>
+    <tr><td><code>ADD</code></td><td>0x01</td><td>3</td><td>Pops two values, pushes their sum. Wraps on overflow at the opcode level (Solidity 0.8+ adds a check before this to revert on overflow).</td></tr>
+    <tr><td><code>MUL</code></td><td>0x02</td><td>5</td><td>Pops two values, pushes their product. Wraps on overflow.</td></tr>
+    <tr><td><code>SUB</code></td><td>0x03</td><td>3</td><td>Pops two values, pushes (first - second). Wraps on underflow.</td></tr>
+    <tr><td><code>DIV</code></td><td>0x04</td><td>5</td><td>Unsigned integer division. Division by zero returns 0 (does NOT revert at the opcode level — Solidity adds a check).</td></tr>
+    <tr><td><code>SDIV</code></td><td>0x05</td><td>5</td><td>Signed integer division. Treats values as two's complement signed integers.</td></tr>
+    <tr><td><code>MOD</code></td><td>0x06</td><td>5</td><td>Unsigned modulo. <code>a MOD b</code> returns the remainder of a/b. Returns 0 if b is 0.</td></tr>
+    <tr><td><code>ADDMOD</code></td><td>0x08</td><td>8</td><td><code>(a + b) % N</code> with arbitrary precision — the intermediate sum doesn't overflow. Used in cryptographic operations.</td></tr>
+    <tr><td><code>MULMOD</code></td><td>0x09</td><td>8</td><td><code>(a * b) % N</code> with arbitrary precision. Critical for elliptic curve math in precompiles.</td></tr>
+    <tr><td><code>EXP</code></td><td>0x0A</td><td>10*</td><td>Exponentiation: <code>a ** b</code>. Gas cost is 10 + 50 per byte of the exponent. Expensive for large exponents — avoid in loops.</td></tr>
+    <tr><td><code>LT</code></td><td>0x10</td><td>3</td><td>Unsigned less-than comparison. Pushes 1 if true, 0 if false. Used by <code>require</code> and <code>if</code> statements.</td></tr>
+    <tr><td><code>GT</code></td><td>0x11</td><td>3</td><td>Unsigned greater-than comparison.</td></tr>
+    <tr><td><code>EQ</code></td><td>0x14</td><td>3</td><td>Equality check. Pushes 1 if the two values are equal, 0 otherwise.</td></tr>
+    <tr><td><code>ISZERO</code></td><td>0x15</td><td>3</td><td>Pushes 1 if the top of stack is 0, otherwise 0. Used for boolean NOT and condition checks.</td></tr>
+  </table>
+
+  <h2>Bitwise Operations</h2>
+  <p>Operate on the 256-bit binary representation. Used for packing data, flags, and low-level optimizations.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>AND</code></td><td>0x16</td><td>3</td><td>Bitwise AND. Used to mask specific bits — e.g., extracting a packed value from a storage slot. <code>value AND 0xFF</code> extracts the lowest byte.</td></tr>
+    <tr><td><code>OR</code></td><td>0x17</td><td>3</td><td>Bitwise OR. Used to combine flags or pack values together.</td></tr>
+    <tr><td><code>XOR</code></td><td>0x18</td><td>3</td><td>Bitwise XOR. <code>a XOR a = 0</code>. Sometimes used for simple (insecure) encryption or toggles.</td></tr>
+    <tr><td><code>NOT</code></td><td>0x19</td><td>3</td><td>Bitwise NOT. Flips all 256 bits. Equivalent to <code>2^256 - 1 - value</code>.</td></tr>
+    <tr><td><code>SHL</code></td><td>0x1B</td><td>3</td><td>Shift left. <code>value SHL n</code> = <code>value * 2^n</code>. Cheaper than MUL for powers of 2. Added in Constantinople (EIP-145).</td></tr>
+    <tr><td><code>SHR</code></td><td>0x1C</td><td>3</td><td>Logical shift right. <code>value SHR n</code> = <code>value / 2^n</code>. Fills with zeros. Cheaper than DIV for powers of 2.</td></tr>
+    <tr><td><code>SAR</code></td><td>0x1D</td><td>3</td><td>Arithmetic shift right. Like SHR but preserves the sign bit (for signed integers). Fills with the sign bit.</td></tr>
+  </table>
+
+  <h2>Cryptographic Operations</h2>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>SHA3</code> (KECCAK256)</td><td>0x20</td><td>30+</td><td>Computes Keccak-256 hash of memory. Gas = 30 + 6 per 32-byte word. This is THE hash function of Ethereum — used for storage slot calculation, event topics, function selectors, and signature hashing. Not the same as SHA-3 (NIST) despite the opcode name.</td></tr>
+  </table>
+
+  <h2>Environment &amp; Block Information</h2>
+  <p>These opcodes read information about the current transaction, message call, and block. Understanding these is critical for knowing what data a contract has access to.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>ADDRESS</code></td><td>0x30</td><td>2</td><td>Pushes the address of the currently executing contract. This is <code>address(this)</code> in Solidity.</td></tr>
+    <tr><td><code>BALANCE</code></td><td>0x31</td><td>2600</td><td>Gets the ETH balance of any address. Expensive (2600 gas) because it may require a state trie lookup. This is <code>address.balance</code> in Solidity.</td></tr>
+    <tr><td><code>ORIGIN</code></td><td>0x32</td><td>2</td><td>Pushes the address that initiated the transaction (the EOA). This is <code>tx.origin</code> in Solidity. NEVER use for authentication — vulnerable to phishing via intermediary contracts.</td></tr>
+    <tr><td><code>CALLER</code></td><td>0x33</td><td>2</td><td>Pushes the address that directly called this contract. This is <code>msg.sender</code> in Solidity. This IS safe for authentication — it changes with each call in the call chain.</td></tr>
+    <tr><td><code>CALLVALUE</code></td><td>0x34</td><td>2</td><td>Pushes the amount of ETH (in wei) sent with this call. This is <code>msg.value</code> in Solidity. Non-payable functions revert if this is non-zero.</td></tr>
+    <tr><td><code>CALLDATALOAD</code></td><td>0x35</td><td>3</td><td>Loads 32 bytes from the calldata at a given offset. Calldata is the input data of the transaction — it contains the function selector (first 4 bytes) and ABI-encoded arguments.</td></tr>
+    <tr><td><code>CALLDATASIZE</code></td><td>0x36</td><td>2</td><td>Pushes the total size of the calldata in bytes. Used to check if calldata is present and to validate input length.</td></tr>
+    <tr><td><code>GASPRICE</code></td><td>0x3A</td><td>2</td><td>Pushes the gas price of the current transaction (in wei per gas unit). This is <code>tx.gasprice</code> in Solidity.</td></tr>
+    <tr><td><code>COINBASE</code></td><td>0x41</td><td>2</td><td>Pushes the address of the block's fee recipient (validator/miner). This is <code>block.coinbase</code>. Can be used to send tips to validators.</td></tr>
+    <tr><td><code>TIMESTAMP</code></td><td>0x42</td><td>2</td><td>Pushes the block's timestamp (Unix seconds). This is <code>block.timestamp</code>. Can be slightly manipulated by validators (~12s range). Used for time-based logic (vesting, auctions, timelocks).</td></tr>
+    <tr><td><code>NUMBER</code></td><td>0x43</td><td>2</td><td>Pushes the current block number. This is <code>block.number</code>. Increases by 1 every ~12 seconds on mainnet.</td></tr>
+    <tr><td><code>PREVRANDAO</code></td><td>0x44</td><td>2</td><td>Pushes the previous block's RANDAO mix (post-Merge). Replaces the old DIFFICULTY opcode. Provides pseudo-randomness but IS manipulable by validators. Not suitable for high-stakes randomness.</td></tr>
+    <tr><td><code>GASLIMIT</code></td><td>0x45</td><td>2</td><td>Pushes the block's gas limit (~30M on mainnet). Determines how many transactions fit in a block.</td></tr>
+    <tr><td><code>CHAINID</code></td><td>0x46</td><td>2</td><td>Pushes the chain ID. Mainnet = 1, Goerli = 5, Sepolia = 11155111, Base = 8453, Arbitrum = 42161. Used in EIP-712 domain separators to prevent cross-chain signature replay.</td></tr>
+    <tr><td><code>SELFBALANCE</code></td><td>0x47</td><td>5</td><td>Pushes the ETH balance of the current contract. Cheaper than BALANCE(ADDRESS) — only 5 gas vs 2602 gas. Added in Istanbul (EIP-1884).</td></tr>
+    <tr><td><code>BASEFEE</code></td><td>0x48</td><td>2</td><td>Pushes the current block's base fee (EIP-1559). This is the minimum gas price for inclusion. Burns on transfer — makes ETH deflationary when demand is high.</td></tr>
+  </table>
+
+  <h2>Memory Operations</h2>
+  <p>Memory is a byte-addressable, volatile workspace that exists only during a single transaction execution. It's used for intermediate calculations, function arguments, and return data. Memory is cheap to read but costs gas to expand.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>MLOAD</code></td><td>0x51</td><td>3*</td><td>Load 32 bytes from memory at a given offset. Gas = 3 + memory expansion cost (if accessing beyond current size). Memory expansion cost grows quadratically — accessing very high offsets gets expensive.</td></tr>
+    <tr><td><code>MSTORE</code></td><td>0x52</td><td>3*</td><td>Store 32 bytes to memory at a given offset. Same gas model as MLOAD. This is how Solidity builds function arguments and return values.</td></tr>
+    <tr><td><code>MSTORE8</code></td><td>0x53</td><td>3*</td><td>Store a single byte to memory. Used for byte-level packing operations.</td></tr>
+  </table>
+
+  <h2>Storage Operations</h2>
+  <p>Storage is the contract's permanent key-value store — 2^256 slots of 32 bytes each. This is where state variables live. Storage persists across transactions. Storage operations are BY FAR the most expensive opcodes.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>SLOAD</code></td><td>0x54</td><td>2100</td><td>Load a 32-byte value from storage by slot number. 2100 gas for a cold read (first access in the transaction), 100 gas for a warm read (already accessed). This is what happens every time you read a state variable.</td></tr>
+    <tr><td><code>SSTORE</code></td><td>0x55</td><td>2900-20000</td><td>Store a 32-byte value to storage. THE most expensive opcode. Gas depends on the transition: 0→non-zero = 20,000 gas (creating new storage). Non-zero→non-zero = 2,900 gas (updating). Non-zero→0 = 2,900 gas + 4,800 gas refund. This is why gas optimization focuses on minimizing storage writes.</td></tr>
+    <tr><td><code>TLOAD</code></td><td>0x5C</td><td>100</td><td>Load from transient storage (EIP-1153, Cancun upgrade). Like SLOAD but the data is discarded at the end of the transaction. 100 gas vs 2100 — dramatically cheaper. Used for reentrancy locks, callback data, and single-transaction flags.</td></tr>
+    <tr><td><code>TSTORE</code></td><td>0x5D</td><td>100</td><td>Store to transient storage. 100 gas vs 20,000 for SSTORE. A game-changer for patterns that only need data within a single transaction (like ReentrancyGuard — now 100 gas instead of 2,900+).</td></tr>
+  </table>
+
+  <h2>Control Flow</h2>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>JUMP</code></td><td>0x56</td><td>8</td><td>Unconditional jump to a program counter position. The destination must be a JUMPDEST opcode. This is how Solidity implements function calls, loops, and if/else branches internally.</td></tr>
+    <tr><td><code>JUMPI</code></td><td>0x57</td><td>10</td><td>Conditional jump — jumps only if the condition value is non-zero. This is the backbone of all branching logic: if statements, require checks, loop conditions.</td></tr>
+    <tr><td><code>JUMPDEST</code></td><td>0x5B</td><td>1</td><td>Marks a valid jump destination. JUMP/JUMPI can only land on JUMPDEST opcodes — this prevents jumping into the middle of an instruction (security measure).</td></tr>
+    <tr><td><code>PC</code></td><td>0x58</td><td>2</td><td>Pushes the current program counter (position in bytecode). Rarely used in Solidity-compiled contracts.</td></tr>
+  </table>
+
+  <h2>Stack Operations</h2>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>POP</code></td><td>0x50</td><td>2</td><td>Remove the top item from the stack. Used when a function's return value is intentionally ignored.</td></tr>
+    <tr><td><code>PUSH1</code>-<code>PUSH32</code></td><td>0x60-0x7F</td><td>3</td><td>Push 1 to 32 bytes onto the stack. PUSH1 pushes a single byte, PUSH32 pushes a full 32-byte value. These embed constant values directly in the bytecode. <code>uint256 x = 42</code> compiles to <code>PUSH1 0x2A</code>.</td></tr>
+    <tr><td><code>DUP1</code>-<code>DUP16</code></td><td>0x80-0x8F</td><td>3</td><td>Duplicate the Nth stack item and push it on top. DUP1 duplicates the top item. Used heavily by the compiler to reuse values without reloading from storage/memory.</td></tr>
+    <tr><td><code>SWAP1</code>-<code>SWAP16</code></td><td>0x90-0x9F</td><td>3</td><td>Swap the top stack item with the (N+1)th item. SWAP1 swaps the top two items. Used for reordering operands.</td></tr>
+  </table>
+
+  <h2>Logging (Events)</h2>
+  <p>LOG opcodes create event entries in the transaction receipt. Events are NOT stored in contract storage — they go into bloom filters in block headers, making them searchable but cheap. This is how frontends listen for contract events.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>LOG0</code>-<code>LOG4</code></td><td>0xA0-0xA4</td><td>375+</td><td>Create a log entry with 0 to 4 indexed topics + unindexed data. Gas = 375 + 375 per topic + 8 per byte of data. Topics are the <code>indexed</code> parameters in Solidity events — they're searchable. Non-indexed data is cheaper but must be decoded by the reader. <code>LOG0</code> = anonymous event, <code>LOG4</code> = event with 3 indexed params (topic 0 is always the event signature hash).</td></tr>
+  </table>
+
+  <h2>Contract Interaction (Call Operations)</h2>
+  <p>These opcodes invoke other contracts. Understanding the differences is critical for security — DELEGATECALL is how proxies work, and STATICCALL prevents state modifications in view functions.</p>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>CALL</code></td><td>0xF1</td><td>2600+</td><td>Call another contract. Can send ETH and calldata. The called contract runs in its OWN context (its own storage, its own address, its own balance). This is the standard way to interact with other contracts. Returns 0 on failure, 1 on success. Solidity's <code>address.call{value: x}(data)</code> compiles to this.</td></tr>
+    <tr><td><code>DELEGATECALL</code></td><td>0xF4</td><td>2600+</td><td>Like CALL, but executes the other contract's CODE in the CALLER's context. msg.sender stays the same. Storage reads/writes affect the CALLER's storage, not the called contract's. This is THE mechanism behind proxy/upgradeable contracts — the proxy DELEGATECALLs the implementation, so the implementation's logic runs against the proxy's state.</td></tr>
+    <tr><td><code>STATICCALL</code></td><td>0xFA</td><td>2600+</td><td>Like CALL, but reverts if the called code attempts any state modification (SSTORE, LOG, CREATE, SELFDESTRUCT). This is what the EVM uses for <code>view</code> and <code>pure</code> function calls — guarantees no side effects. Enforces read-only at the EVM level.</td></tr>
+    <tr><td><code>CALLCODE</code></td><td>0xF2</td><td>2600+</td><td>DEPRECATED. Like DELEGATECALL but msg.sender changes. Replaced by DELEGATECALL in Homestead. Don't use it — exists only for backward compatibility.</td></tr>
+  </table>
+
+  <h2>Contract Creation &amp; Destruction</h2>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>CREATE</code></td><td>0xF0</td><td>32000+</td><td>Deploy a new contract. Takes initialization code from memory, executes it, and stores the returned bytecode at the new address. Address = keccak256(sender, nonce). This is what Solidity's <code>new Contract()</code> compiles to. Gas = 32000 + gas for init code execution + 200 per deployed byte.</td></tr>
+    <tr><td><code>CREATE2</code></td><td>0xF5</td><td>32000+</td><td>Deploy with a deterministic address. Address = keccak256(0xFF, sender, salt, keccak256(initCode)). The address is predictable BEFORE deployment because it depends on the salt (chosen by the deployer) and the init code, not the nonce. Used for counterfactual deployments (knowing the address before deploying), factory patterns, and account abstraction.</td></tr>
+    <tr><td><code>SELFDESTRUCT</code></td><td>0xFF</td><td>5000+</td><td>DEPRECATED (EIP-6780, Dencun). Previously destroyed the contract and sent remaining ETH to a specified address. Post-Dencun, it only sends ETH — it no longer removes the contract code or clears storage (except if called in the same transaction as deployment). Force-sends ETH even to contracts with no receive/fallback function.</td></tr>
+  </table>
+
+  <h2>Return &amp; Revert</h2>
+  <table>
+    <tr><th>Opcode</th><th>Hex</th><th>Gas</th><th>Description</th></tr>
+    <tr><td><code>RETURN</code></td><td>0xF3</td><td>0</td><td>Halt execution and return data from memory. The transaction succeeds. All state changes in this call frame are committed. This is what executes at the end of a successful function call.</td></tr>
+    <tr><td><code>REVERT</code></td><td>0xFD</td><td>0</td><td>Halt execution and return data from memory, but UNDO all state changes in this call frame. Refunds remaining gas (unlike INVALID). This is what <code>require(false, "message")</code> and <code>revert CustomError()</code> compile to. The return data contains the error message or custom error selector.</td></tr>
+    <tr><td><code>INVALID</code></td><td>0xFE</td><td>all</td><td>Invalid opcode — consumes ALL remaining gas and reverts all state changes. This is what <code>assert(false)</code> compiles to in older Solidity versions. Punitive by design — indicates a bug (invariant violation), not a user input error. Solidity 0.8+ uses REVERT for assert too (less punitive).</td></tr>
+  </table>
+
+  <h2>Key Takeaways for Interviews</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Storage is king:</strong> SSTORE (20,000 gas for new values) and SLOAD (2,100 gas) dominate gas costs. The number one gas optimization is reducing storage operations.</li>
+      <li><strong>DELEGATECALL is how proxies work:</strong> If an interviewer asks "how do upgradeable contracts work?" — the answer is DELEGATECALL. The proxy stores state, the implementation stores logic, and DELEGATECALL runs the implementation's code against the proxy's storage.</li>
+      <li><strong>CALL vs STATICCALL vs DELEGATECALL:</strong> CALL = normal call (separate context). STATICCALL = read-only call (view functions). DELEGATECALL = execute their code in my context (proxies). Knowing this distinction demonstrates deep EVM understanding.</li>
+      <li><strong>TSTORE/TLOAD (transient storage):</strong> New in Cancun (2024). 100 gas vs 20,000 gas for patterns that only need data within a single transaction. This is changing how reentrancy guards, callbacks, and temporary flags are implemented.</li>
+      <li><strong>CREATE2 for deterministic addresses:</strong> Enables knowing a contract's address before deployment. Used in factory patterns, counterfactual wallets (ERC-4337), and cross-chain deterministic deployments.</li>
+    </ul>
+  </div>
 </div>
 
 <!-- FOOTGUNS: COMMON -->
