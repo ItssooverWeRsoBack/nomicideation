@@ -447,6 +447,62 @@
 
   .tab-btn[data-tab="crypto"].active { color: var(--accent-green); border-bottom-color: var(--accent-green); }
   .tab-btn[data-tab="ci"].active { color: var(--accent-orange); border-bottom-color: var(--accent-orange); }
+  .tab-btn[data-tab="databases"].active { color: var(--accent-purple); border-bottom-color: var(--accent-purple); }
+
+  /* Decision tree specific */
+  .decision-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 12px 0;
+    position: relative;
+  }
+  .decision-node h3 { margin-top: 0; color: var(--accent-purple); }
+  .decision-branch {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .branch-option {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .branch-option:hover { border-color: var(--accent-purple); background: rgba(188,140,255,0.06); }
+  .branch-option strong { color: var(--accent-purple); }
+  .branch-option .result { color: var(--accent-green); font-weight: 600; margin-top: 6px; }
+  .db-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+  .db-relational { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .db-document { background: rgba(63,185,80,0.15); color: var(--accent-green); }
+  .db-kv { background: rgba(210,153,34,0.15); color: var(--accent-orange); }
+  .db-graph { background: rgba(188,140,255,0.15); color: var(--accent-purple); }
+  .db-columnar { background: rgba(248,81,73,0.15); color: var(--accent-red); }
+  .db-timeseries { background: rgba(57,208,216,0.15); color: var(--accent-teal); }
+  .db-search { background: rgba(210,153,34,0.15); color: var(--accent-orange); }
+  .sizing-table input {
+    width: 100px;
+    padding: 6px 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 13px;
+  }
 
   /* === CALCULATOR STYLES === */
   .calc-container { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin: 16px 0; }
@@ -482,6 +538,7 @@
   <button class="tab-btn" data-tab="closing" onclick="switchTab('closing')">Closing & Qs</button>
   <button class="tab-btn" data-tab="crypto" onclick="switchTab('crypto')">Crypto Primers</button>
   <button class="tab-btn" data-tab="ci" onclick="switchTab('ci')">CI & Scaling</button>
+  <button class="tab-btn" data-tab="databases" onclick="switchTab('databases')">Database Selection</button>
 </div>
 
 <!-- ================================================================== -->
@@ -3172,6 +3229,895 @@ jobs:
 </div><!-- /tab-ci -->
 
 
+<!-- ================================================================== -->
+<!-- TAB 8: DATABASE SELECTION                                            -->
+<!-- ================================================================== -->
+<div id="tab-databases" class="tab-content">
+<div class="page-layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-title">Database Guide</div>
+
+  <div class="tree-node">
+    <div class="tree-label active" onclick="showSection('db-tree'); setActive(this)">
+      <span class="icon">&#x25C9;</span> Decision Tree
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-comparison'); setActive(this)">
+      <span class="icon">&#x1F4CA;</span> Comparison Matrix
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-sizing'); setActive(this)">
+      <span class="icon">&#x1F4D0;</span> Sizing Calculator
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Relational</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-postgres'); setActive(this)">
+      <span class="icon">&#x1F418;</span> PostgreSQL
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-mysql'); setActive(this)">
+      <span class="icon">&#x1F42C;</span> MySQL
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Document</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-mongo'); setActive(this)">
+      <span class="icon">&#x1F343;</span> MongoDB
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Key-Value / Cache</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-redis'); setActive(this)">
+      <span class="icon">&#x26A1;</span> Redis
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-dynamodb'); setActive(this)">
+      <span class="icon">&#x2601;</span> DynamoDB
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Wide-Column</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-cassandra'); setActive(this)">
+      <span class="icon">&#x1F441;</span> Cassandra
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Search</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-elastic'); setActive(this)">
+      <span class="icon">&#x1F50D;</span> Elasticsearch
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Graph</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-neo4j'); setActive(this)">
+      <span class="icon">&#x1F578;</span> Neo4j
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Time-Series</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-timescale'); setActive(this)">
+      <span class="icon">&#x23F0;</span> TimescaleDB
+    </div>
+  </div>
+
+  <div style="margin-top:12px"><div class="sidebar-title">Analytical / OLAP</div></div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('db-clickhouse'); setActive(this)">
+      <span class="icon">&#x1F4C8;</span> ClickHouse
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+<!-- ===== DECISION TREE ===== -->
+<div id="db-tree" class="section active">
+  <h1>Database Selection Decision Tree</h1>
+  <p class="subtitle">Walk through these questions in order. Each answer eliminates options and narrows to the right database type for your use case. In an interview, talk through this tree out loud — it demonstrates structured systems thinking.</p>
+
+  <div class="callout callout-tip">
+    <strong>Interview tip:</strong> When asked "what database would you use for X?" — don't jump to an answer. Walk through the decision tree. Name the question, name the constraint, name the elimination. The process matters more than the answer.
+  </div>
+
+  <!-- Question 1 -->
+  <div class="decision-node">
+    <h3>Question 1: What is your data model?</h3>
+    <p>The shape of your data is the strongest first filter. How are entities related? How predictable is the schema?</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Structured / Tabular</strong>
+        <p>Rows and columns with a fixed schema. Entities have well-defined relationships (one-to-many, many-to-many). You need JOINs across tables.</p>
+        <div class="result">→ Relational (PostgreSQL, MySQL)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Semi-structured / Nested</strong>
+        <p>JSON-like documents with variable fields. Each record can have different attributes. Schema evolves frequently. Embedded/nested data preferred over JOINs.</p>
+        <div class="result">→ Document (MongoDB)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Simple Key → Value</strong>
+        <p>Lookups by a single key. Values can be strings, hashes, lists, sets. You don't need to query by value content — only by key.</p>
+        <div class="result">→ Key-Value (Redis, DynamoDB)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Highly Connected / Graph</strong>
+        <p>Entities are defined primarily by their relationships. You traverse connections: "friends of friends," "shortest path," "what's connected to X within 3 hops."</p>
+        <div class="result">→ Graph (Neo4j)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question 2 -->
+  <div class="decision-node">
+    <h3>Question 2: What are your read/write patterns?</h3>
+    <p>The ratio and pattern of reads vs writes determines whether you need write-optimized, read-optimized, or balanced storage.</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Read-heavy (90%+ reads)</strong>
+        <p>Typical for content sites, dashboards, APIs serving cached data. Reads far outnumber writes.</p>
+        <div class="result">→ PostgreSQL (with read replicas), Redis (cache layer), Elasticsearch (if full-text search needed)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Write-heavy (high ingest rate)</strong>
+        <p>Logs, events, metrics, IoT telemetry, blockchain data. Constant stream of new data, less frequent reads.</p>
+        <div class="result">→ Cassandra, TimescaleDB, ClickHouse, DynamoDB</div>
+      </div>
+      <div class="branch-option">
+        <strong>Balanced read/write</strong>
+        <p>Typical transactional applications: e-commerce, banking, user accounts. Reads and writes are roughly equal.</p>
+        <div class="result">→ PostgreSQL, MySQL, MongoDB, DynamoDB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question 3 -->
+  <div class="decision-node">
+    <h3>Question 3: Do you need ACID transactions?</h3>
+    <p><strong>ACID</strong> = Atomicity (all-or-nothing), Consistency (data always valid), Isolation (concurrent transactions don't interfere), Durability (committed data survives crashes). Financial data, inventory, anything where partial updates cause corruption.</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Yes — strong ACID required</strong>
+        <p>Money is moving. Inventory must be accurate. Double-spending is unacceptable. Multi-row/multi-table transactions must be atomic.</p>
+        <div class="result">→ PostgreSQL, MySQL (InnoDB). MongoDB supports multi-document ACID since 4.0 but with caveats. DynamoDB supports single-table transactions.</div>
+      </div>
+      <div class="branch-option">
+        <strong>No — eventual consistency is fine</strong>
+        <p>Social feeds, analytics, caches, search indices. A few seconds of stale data is acceptable. Availability and partition tolerance matter more than strict consistency (CAP theorem: choose AP over CP).</p>
+        <div class="result">→ Cassandra, DynamoDB, MongoDB, Redis, Elasticsearch</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question 4 -->
+  <div class="decision-node">
+    <h3>Question 4: What scale are you targeting?</h3>
+    <p>This determines whether you need a single-node database with vertical scaling, or a distributed system with horizontal scaling.</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Small-Medium (&lt;100GB, &lt;10K req/s)</strong>
+        <p>Most applications start here. A single well-tuned PostgreSQL or MySQL instance handles this easily. Don't over-engineer.</p>
+        <div class="result">→ PostgreSQL, MySQL, MongoDB, SQLite (for embedded)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Large (100GB–10TB, 10K–100K req/s)</strong>
+        <p>Read replicas, connection pooling, partitioning, or managed services. You're hitting the limits of a single node.</p>
+        <div class="result">→ PostgreSQL (with Citus/partitioning), MongoDB (sharded), DynamoDB, Cassandra</div>
+      </div>
+      <div class="branch-option">
+        <strong>Massive (&gt;10TB, &gt;100K req/s)</strong>
+        <p>Global distribution, multi-region, extreme throughput. You need a database designed for horizontal scaling from the ground up.</p>
+        <div class="result">→ Cassandra, DynamoDB, ClickHouse (analytics), CockroachDB, Google Spanner</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question 5 -->
+  <div class="decision-node">
+    <h3>Question 5: What query patterns do you need?</h3>
+    <p>The way you query data determines the index structure and engine you need.</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Complex queries / JOINs / aggregations</strong>
+        <p>SQL with multiple JOINs, GROUP BY, window functions, subqueries. Ad-hoc analytical queries.</p>
+        <div class="result">→ PostgreSQL, MySQL, ClickHouse (for analytics)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Full-text search / fuzzy matching</strong>
+        <p>Search across text fields, relevance scoring, autocomplete, faceted search, geospatial queries.</p>
+        <div class="result">→ Elasticsearch, PostgreSQL (with tsvector/GIN indexes — good enough for many cases)</div>
+      </div>
+      <div class="branch-option">
+        <strong>Simple lookups by key or narrow predicates</strong>
+        <p>Get by ID, get by partition key + sort key, simple range scans. No cross-entity JOINs.</p>
+        <div class="result">→ DynamoDB, Redis, Cassandra, MongoDB</div>
+      </div>
+      <div class="branch-option">
+        <strong>Time-range queries</strong>
+        <p>Data organized by timestamp: "give me all events between X and Y." Downsampling, retention policies, continuous aggregates.</p>
+        <div class="result">→ TimescaleDB, ClickHouse, InfluxDB</div>
+      </div>
+      <div class="branch-option">
+        <strong>Graph traversals</strong>
+        <p>Pathfinding, recommendation engines, fraud detection, knowledge graphs. "Find all nodes within 3 hops of X."</p>
+        <div class="result">→ Neo4j, Amazon Neptune, ArangoDB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question 6 -->
+  <div class="decision-node">
+    <h3>Question 6: Managed vs Self-hosted?</h3>
+    <p>This is an operational decision, not a technical one — but it changes the answer significantly.</p>
+    <div class="decision-branch">
+      <div class="branch-option">
+        <strong>Managed (minimize ops burden)</strong>
+        <p>Small team, no dedicated DBA, want to focus on application logic. Pay more, operate less.</p>
+        <div class="result">→ AWS RDS (Postgres/MySQL), DynamoDB, MongoDB Atlas, ElastiCache (Redis), Amazon Neptune, Amazon Timestream</div>
+      </div>
+      <div class="branch-option">
+        <strong>Self-hosted (maximize control)</strong>
+        <p>Need custom configuration, specific versions, on-prem requirements, or cost optimization at scale.</p>
+        <div class="result">→ Any open-source option. PostgreSQL and Redis have the strongest self-hosted ecosystems.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Quick Decision Cheat Sheet</h2>
+  <table>
+    <tr><th>If you need...</th><th>Start with...</th><th>Why</th></tr>
+    <tr><td>A general-purpose database (default choice)</td><td><span class="db-badge db-relational">PostgreSQL</span></td><td>Best all-rounder. ACID, JSON support, full-text search, extensions, massive ecosystem.</td></tr>
+    <tr><td>Caching / sub-millisecond reads</td><td><span class="db-badge db-kv">Redis</span></td><td>In-memory, blazing fast, rich data structures. Not a primary database.</td></tr>
+    <tr><td>Flexible schema / rapid prototyping</td><td><span class="db-badge db-document">MongoDB</span></td><td>Schema-less documents, easy to start, good dev experience.</td></tr>
+    <tr><td>Serverless / zero-ops at scale</td><td><span class="db-badge db-kv">DynamoDB</span></td><td>Fully managed, auto-scaling, pay-per-request. AWS ecosystem.</td></tr>
+    <tr><td>High write throughput / global distribution</td><td><span class="db-badge db-columnar">Cassandra</span></td><td>Write-optimized, linearly scalable, multi-DC replication.</td></tr>
+    <tr><td>Full-text search / log analysis</td><td><span class="db-badge db-search">Elasticsearch</span></td><td>Inverted index, relevance scoring, near-real-time search.</td></tr>
+    <tr><td>Relationship-heavy queries</td><td><span class="db-badge db-graph">Neo4j</span></td><td>Native graph storage, Cypher query language, index-free adjacency.</td></tr>
+    <tr><td>Time-series metrics / IoT</td><td><span class="db-badge db-timeseries">TimescaleDB</span></td><td>PostgreSQL extension, automatic partitioning by time, continuous aggregates.</td></tr>
+    <tr><td>Analytics / OLAP on billions of rows</td><td><span class="db-badge db-columnar">ClickHouse</span></td><td>Columnar storage, vectorized execution, extreme scan speed.</td></tr>
+    <tr><td>Simple embedded database</td><td><span class="db-badge db-relational">SQLite</span></td><td>Zero-config, serverless, single file, perfect for local-first apps.</td></tr>
+  </table>
+</div>
+
+<!-- ===== COMPARISON MATRIX ===== -->
+<div id="db-comparison" class="section">
+  <h1>Database Comparison Matrix</h1>
+  <p class="subtitle">Side-by-side comparison of the 10 databases across critical dimensions.</p>
+
+  <div style="overflow-x:auto;">
+  <table>
+    <tr>
+      <th>Database</th><th>Type</th><th>Data Model</th><th>Query Language</th><th>ACID</th><th>Scaling Model</th><th>Latency (p50)</th><th>Best For</th><th>Worst For</th>
+    </tr>
+    <tr>
+      <td><strong>PostgreSQL</strong></td><td><span class="db-badge db-relational">Relational</span></td><td>Tables/rows</td><td>SQL</td><td>Full</td><td>Vertical + read replicas + Citus</td><td>1-5ms</td><td>General purpose, complex queries</td><td>Extreme write throughput (&gt;100K writes/s)</td>
+    </tr>
+    <tr>
+      <td><strong>MySQL</strong></td><td><span class="db-badge db-relational">Relational</span></td><td>Tables/rows</td><td>SQL</td><td>Full (InnoDB)</td><td>Vertical + read replicas + Vitess</td><td>1-5ms</td><td>Web apps, WordPress, simple CRUD</td><td>Complex queries, JSON-heavy workloads</td>
+    </tr>
+    <tr>
+      <td><strong>MongoDB</strong></td><td><span class="db-badge db-document">Document</span></td><td>JSON documents</td><td>MQL (MongoDB Query)</td><td>Multi-doc (4.0+)</td><td>Horizontal (sharding)</td><td>1-10ms</td><td>Flexible schemas, rapid iteration</td><td>Complex JOINs, strict consistency</td>
+    </tr>
+    <tr>
+      <td><strong>Redis</strong></td><td><span class="db-badge db-kv">Key-Value</span></td><td>Strings, hashes, lists, sets, sorted sets, streams</td><td>Commands</td><td>No (single-op atomic)</td><td>Cluster (hash slots)</td><td>&lt;1ms</td><td>Caching, sessions, rate limiting, pub/sub</td><td>Primary storage, complex queries, data &gt; RAM</td>
+    </tr>
+    <tr>
+      <td><strong>DynamoDB</strong></td><td><span class="db-badge db-kv">Key-Value / Document</span></td><td>Items (key-value + attributes)</td><td>PartiQL / API</td><td>Single-table transactions</td><td>Horizontal (auto, managed)</td><td>1-10ms</td><td>Serverless, predictable scale, AWS native</td><td>Complex queries, ad-hoc analytics, cross-table JOINs</td>
+    </tr>
+    <tr>
+      <td><strong>Cassandra</strong></td><td><span class="db-badge db-columnar">Wide-Column</span></td><td>Partitions → rows → columns</td><td>CQL</td><td>Tunable consistency</td><td>Horizontal (ring, peer-to-peer)</td><td>1-10ms</td><td>Write-heavy, global distribution, time-series at scale</td><td>Ad-hoc queries, JOINs, small datasets</td>
+    </tr>
+    <tr>
+      <td><strong>Elasticsearch</strong></td><td><span class="db-badge db-search">Search Engine</span></td><td>JSON documents (inverted index)</td><td>Query DSL / SQL</td><td>No (near-real-time)</td><td>Horizontal (shards + replicas)</td><td>5-50ms</td><td>Full-text search, log analysis, autocomplete</td><td>Primary database, ACID transactions, exact match at scale</td>
+    </tr>
+    <tr>
+      <td><strong>Neo4j</strong></td><td><span class="db-badge db-graph">Graph</span></td><td>Nodes + relationships + properties</td><td>Cypher</td><td>Full</td><td>Vertical + Fabric (federated)</td><td>1-10ms</td><td>Social graphs, recommendations, fraud detection</td><td>Tabular data, aggregations, high write throughput</td>
+    </tr>
+    <tr>
+      <td><strong>TimescaleDB</strong></td><td><span class="db-badge db-timeseries">Time-Series</span></td><td>Hypertables (auto-partitioned)</td><td>SQL (full PostgreSQL)</td><td>Full (PostgreSQL)</td><td>Vertical + multi-node</td><td>1-10ms</td><td>Metrics, IoT, monitoring, financial ticks</td><td>Non-temporal data, graph queries</td>
+    </tr>
+    <tr>
+      <td><strong>ClickHouse</strong></td><td><span class="db-badge db-columnar">Columnar / OLAP</span></td><td>Columnar tables</td><td>SQL (extended)</td><td>No (eventual for replicated tables)</td><td>Horizontal (shards + replicas)</td><td>50-500ms (analytical)</td><td>Analytics on billions of rows, log analysis, BI</td><td>OLTP, frequent updates, small point queries</td>
+    </tr>
+  </table>
+  </div>
+
+  <h2>CAP Theorem Positioning</h2>
+  <div class="card card-accent">
+    <p><strong>CAP Theorem:</strong> In a distributed system, you can only guarantee two of three: <strong>Consistency</strong> (every read gets the most recent write), <strong>Availability</strong> (every request gets a response), <strong>Partition tolerance</strong> (system works despite network failures). Since network partitions are inevitable, the real choice is CP vs AP.</p>
+    <table>
+      <tr><th>CP (Consistency + Partition Tolerance)</th><th>AP (Availability + Partition Tolerance)</th></tr>
+      <tr><td>PostgreSQL, MySQL, Neo4j, MongoDB (default)</td><td>Cassandra, DynamoDB (default), Elasticsearch, Redis Cluster</td></tr>
+      <tr><td>May reject requests during partition to maintain consistency</td><td>Always responds, but data may be stale during partition</td></tr>
+      <tr><td>Best for: financial data, inventory, anything where wrong data is worse than no data</td><td>Best for: social feeds, caches, analytics, anything where stale data is acceptable</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== SIZING CALCULATOR ===== -->
+<div id="db-sizing" class="section">
+  <h1>Database Sizing Calculator</h1>
+  <p class="subtitle">Estimate storage requirements and determine what tier of infrastructure you need.</p>
+
+  <div class="card card-accent">
+    <h3>Storage Estimation</h3>
+    <div class="sizing-table">
+      <table>
+        <tr><td>Number of rows/documents</td><td><input type="number" id="db-rows" value="1000000" oninput="calcDbSize()"></td></tr>
+        <tr><td>Average row/document size (bytes)</td><td><input type="number" id="db-rowsize" value="500" oninput="calcDbSize()"></td></tr>
+        <tr><td>Annual growth rate (%)</td><td><input type="number" id="db-growth" value="10" oninput="calcDbSize()"></td></tr>
+        <tr><td>Projection period (years)</td><td><input type="number" id="db-years" value="3" oninput="calcDbSize()"></td></tr>
+      </table>
+    </div>
+    <h4>Results</h4>
+    <table>
+      <tr><td>Raw data size</td><td><strong id="db-raw">0.50 GB</strong></td></tr>
+      <tr><td>With indexes (~30% overhead)</td><td><strong id="db-indexed">0.65 GB</strong></td></tr>
+      <tr><td>Projected size</td><td><strong id="db-projected">0.87 GB (3yr)</strong></td></tr>
+      <tr><td>Infrastructure tier</td><td><strong id="db-tier">Small (single node OK)</strong></td></tr>
+    </table>
+  </div>
+
+  <h2>Common Row/Document Sizes</h2>
+  <table>
+    <tr><th>Data Type</th><th>Avg Size</th><th>Example</th></tr>
+    <tr><td>User account record</td><td>200-500 bytes</td><td>Name, email, hash, timestamps, settings</td></tr>
+    <tr><td>Transaction / order</td><td>500-2,000 bytes</td><td>Line items, amounts, addresses, status history</td></tr>
+    <tr><td>Log entry</td><td>200-1,000 bytes</td><td>Timestamp, level, message, metadata JSON</td></tr>
+    <tr><td>Blockchain event</td><td>300-800 bytes</td><td>Block number, tx hash, topics, data, timestamp</td></tr>
+    <tr><td>IoT sensor reading</td><td>50-200 bytes</td><td>Device ID, timestamp, value, unit</td></tr>
+    <tr><td>Product catalog entry</td><td>1-5 KB</td><td>Title, description, images, categories, attributes</td></tr>
+    <tr><td>Chat message</td><td>200-1,000 bytes</td><td>Sender, content, timestamp, attachments metadata</td></tr>
+  </table>
+
+  <h2>When to Worry About Scale</h2>
+  <div class="card card-orange">
+    <table>
+      <tr><th>Threshold</th><th>Signal</th><th>Action</th></tr>
+      <tr><td>Query latency p99 &gt; 200ms</td><td>Indexes are inefficient or missing</td><td>EXPLAIN ANALYZE your slow queries. Add indexes. Check for sequential scans.</td></tr>
+      <tr><td>Connection count &gt; 80% of max</td><td>Connection pool exhaustion approaching</td><td>Add PgBouncer/ProxySQL. Review connection lifecycle in app code.</td></tr>
+      <tr><td>Disk usage &gt; 70% of volume</td><td>Running out of storage</td><td>Increase volume. Archive old data. Add partitioning. Review retention policy.</td></tr>
+      <tr><td>Replication lag &gt; 1s</td><td>Write volume exceeding replica capacity</td><td>Upgrade replica. Reduce write amplification. Consider async replication tradeoffs.</td></tr>
+      <tr><td>CPU sustained &gt; 80%</td><td>Query load exceeding compute capacity</td><td>Optimize queries. Add read replicas. Cache hot paths in Redis.</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ===== POSTGRESQL ===== -->
+<div id="db-postgres" class="section">
+  <h1>PostgreSQL</h1>
+  <p class="subtitle">The most capable open-source relational database. The default choice for most applications.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-relational">Relational (ORDBMS)</span></div></div>
+    <div class="quick-ref-item"><div class="label">Language</div><div class="value">C</div></div>
+    <div class="quick-ref-item"><div class="label">License</div><div class="value">PostgreSQL License (permissive)</div></div>
+    <div class="quick-ref-item"><div class="label">ACID</div><div class="value">Full (MVCC)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>PostgreSQL is an object-relational database management system (ORDBMS) with over 35 years of active development. It's known for standards compliance, extensibility, and correctness. It supports SQL (fully), JSON/JSONB (natively), full-text search (built-in), geospatial data (PostGIS), time-series (TimescaleDB extension), and custom types/functions/operators.</p>
+    <p><strong>Why it's the default choice:</strong> PostgreSQL handles 80-90% of database needs competently. Unless you have a specific reason NOT to use it (extreme write throughput, pure key-value workload, graph traversals), PostgreSQL is the right starting point.</p>
+  </div>
+
+  <h2>How to Interact</h2>
+  <pre><code>-- Connect
+psql -h localhost -U myuser -d mydb
+
+-- Create table
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    data JSONB DEFAULT '{}',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Index for JSON field
+CREATE INDEX idx_users_data ON users USING GIN (data);
+
+-- Full-text search
+SELECT * FROM articles
+WHERE to_tsvector('english', body) @@ to_tsquery('ethereum & smart & contract');
+
+-- Window function (running average)
+SELECT date, value,
+       AVG(value) OVER (ORDER BY date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS moving_avg
+FROM metrics;</code></pre>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>How PostgreSQL Handles It</th></tr>
+    <tr><td>CRUD application</td><td>Core strength. Tables, indexes, foreign keys, transactions.</td></tr>
+    <tr><td>JSON API backend</td><td>JSONB columns with GIN indexes. Query JSON fields with <code>-></code> and <code>->></code> operators. Often eliminates the need for MongoDB.</td></tr>
+    <tr><td>Full-text search</td><td>Built-in <code>tsvector</code> and <code>tsquery</code> with GIN indexes. Good enough for most apps, avoiding Elasticsearch dependency.</td></tr>
+    <tr><td>Geospatial</td><td>PostGIS extension. Industry-standard spatial queries, distance calculations, polygon containment.</td></tr>
+    <tr><td>Queue/job system</td><td><code>SELECT ... FOR UPDATE SKIP LOCKED</code> pattern. Or use LISTEN/NOTIFY for pub/sub.</td></tr>
+    <tr><td>Multi-tenant SaaS</td><td>Row-level security (RLS) policies. Each tenant sees only their data through the same tables.</td></tr>
+  </table>
+
+  <h2>Sizing &amp; Performance Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Storage overhead:</strong> ~20-40% over raw data (indexes, TOAST, WAL, bloat). Plan for 1.3-1.5x raw data size.</li>
+      <li><strong>Index size:</strong> B-tree index ≈ 10-30% of indexed column data. GIN index (JSONB/full-text) can be 2-5x the source data.</li>
+      <li><strong>Connection limits:</strong> Default <code>max_connections = 100</code>. Each connection uses ~5-10MB RAM. Use PgBouncer for connection pooling beyond 100 connections.</li>
+      <li><strong>Shared buffers:</strong> Set to 25% of available RAM (e.g., 4GB on a 16GB machine). This is PostgreSQL's internal cache.</li>
+      <li><strong>VACUUM overhead:</strong> MVCC creates dead tuples. Autovacuum cleans them. On write-heavy tables, monitor <code>pg_stat_user_tables.n_dead_tup</code>. If dead tuples accumulate, table bloat causes performance degradation.</li>
+      <li><strong>WAL (Write-Ahead Log):</strong> Every write goes to WAL first (durability guarantee). WAL volume ≈ 2-5x the actual data change rate. Important for replication lag estimation.</li>
+    </ul>
+  </div>
+
+  <h2>Performance Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>Missing indexes:</strong> <code>EXPLAIN ANALYZE</code> your queries. Look for "Seq Scan" on large tables — that's a table scan, meaning no index is being used.</li>
+      <li><strong>N+1 queries:</strong> ORM fetches related records one-by-one instead of JOINing or batching. Watch for 100s of identical queries in app logs.</li>
+      <li><strong>Lock contention:</strong> Long-running transactions hold locks that block other transactions. Keep transactions short. Use <code>pg_stat_activity</code> to find blockers.</li>
+      <li><strong>Over-indexing:</strong> Every index slows writes (it must be updated on every INSERT/UPDATE). Only index columns that appear in WHERE, ORDER BY, or JOIN conditions.</li>
+      <li><strong>TOAST compression:</strong> Large values (&gt;2KB) are automatically compressed and stored out-of-line. If you're storing large JSON, test whether JSONB vs JSON vs TEXT performs better for your access pattern.</li>
+    </ul>
+  </div>
+
+  <h2>Tradeoffs</h2>
+  <table>
+    <tr><th>Strength</th><th>Weakness</th></tr>
+    <tr><td>Most versatile — SQL, JSON, full-text, spatial, time-series</td><td>Horizontal scaling is harder than purpose-built distributed DBs</td></tr>
+    <tr><td>Strong consistency, full ACID</td><td>Write throughput limited to single-node primary (without Citus)</td></tr>
+    <tr><td>Massive ecosystem and community</td><td>VACUUM/bloat management requires monitoring on write-heavy workloads</td></tr>
+    <tr><td>Extensions system (PostGIS, TimescaleDB, pgvector)</td><td>Operational complexity for large deployments (replication, failover)</td></tr>
+  </table>
+</div>
+
+<!-- ===== MYSQL ===== -->
+<div id="db-mysql" class="section">
+  <h1>MySQL</h1>
+  <p class="subtitle">The world's most widely deployed open-source relational database. Backbone of the web.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-relational">Relational</span></div></div>
+    <div class="quick-ref-item"><div class="label">License</div><div class="value">GPL v2 (Oracle) / forks: MariaDB, Percona</div></div>
+    <div class="quick-ref-item"><div class="label">ACID</div><div class="value">Full (InnoDB engine)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>MySQL is the relational database behind most of the web — WordPress, Facebook (now Meta), Shopify, Twitter (now X), Uber, Airbnb all use or started with MySQL. It's simpler than PostgreSQL, easier to operate, and optimized for read-heavy web workloads. InnoDB is the default storage engine providing ACID compliance, row-level locking, and crash recovery.</p>
+    <p><strong>When to choose MySQL over PostgreSQL:</strong> WordPress/PHP ecosystem, simpler schemas, read-heavy workloads, when operational simplicity matters, or when your team already knows MySQL. MySQL's replication is historically more mature and simpler to set up.</p>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Notes</th></tr>
+    <tr><td>Web application backend</td><td>The LAMP stack (Linux, Apache, MySQL, PHP) powered the early web. Still the backbone of WordPress (43% of all websites).</td></tr>
+    <tr><td>Read replicas for scale</td><td>MySQL's async replication is battle-tested at massive scale (Meta runs thousands of MySQL replicas).</td></tr>
+    <tr><td>Sharding with Vitess</td><td>Vitess (CNCF project, built by YouTube/Google) provides horizontal sharding for MySQL. Used by Slack, Square, GitHub.</td></tr>
+  </table>
+
+  <h2>Performance Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>UTF-8 encoding:</strong> MySQL's <code>utf8</code> type is actually 3-byte UTF-8 (doesn't support emojis). Use <code>utf8mb4</code> for true UTF-8.</li>
+      <li><strong>Query cache (deprecated):</strong> Removed in MySQL 8.0. If you're on an older version, disable it — it causes lock contention on write-heavy workloads.</li>
+      <li><strong>GROUP BY sorting:</strong> MySQL implicitly sorts GROUP BY results (unlike PostgreSQL). Add <code>ORDER BY NULL</code> if you don't need the sort.</li>
+      <li><strong>SELECT *:</strong> InnoDB uses clustered indexes (data stored with primary key). SELECT * fetches all columns from the clustered index. Use covering indexes for hot queries.</li>
+    </ul>
+  </div>
+
+  <h2>Tradeoffs vs PostgreSQL</h2>
+  <table>
+    <tr><th>MySQL Advantage</th><th>PostgreSQL Advantage</th></tr>
+    <tr><td>Simpler replication setup</td><td>More advanced SQL features (CTEs, window functions, lateral joins)</td></tr>
+    <tr><td>Faster simple reads (in some benchmarks)</td><td>Better JSON support (JSONB with indexes)</td></tr>
+    <tr><td>Larger hosting ecosystem (every cloud, every panel)</td><td>Extensions ecosystem (PostGIS, TimescaleDB, pgvector)</td></tr>
+    <tr><td>Vitess for massive horizontal scaling</td><td>Better standards compliance</td></tr>
+  </table>
+</div>
+
+<!-- ===== MONGODB ===== -->
+<div id="db-mongo" class="section">
+  <h1>MongoDB</h1>
+  <p class="subtitle">The leading document database. Stores data as flexible JSON-like documents.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-document">Document Store</span></div></div>
+    <div class="quick-ref-item"><div class="label">Data Format</div><div class="value">BSON (Binary JSON)</div></div>
+    <div class="quick-ref-item"><div class="label">ACID</div><div class="value">Multi-document (4.0+)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>MongoDB stores data as BSON (Binary JSON) documents in collections. Each document can have a different structure — no fixed schema. This makes it excellent for rapid prototyping, evolving schemas, and data that's naturally nested (user profiles with variable attributes, product catalogs with different fields per category).</p>
+    <p>Documents are indexed by <code>_id</code> (auto-generated ObjectID) and can have secondary indexes on any field, including nested fields and arrays.</p>
+  </div>
+
+  <h2>How to Interact</h2>
+  <pre><code>// Insert
+db.users.insertOne({
+  email: "dev@example.com",
+  wallet: { address: "0xabc...", chain: "ethereum" },
+  nfts: [{ tokenId: 42, collection: "Bored Apes" }]
+});
+
+// Query with nested field
+db.users.find({ "wallet.chain": "ethereum" });
+
+// Aggregation pipeline
+db.transactions.aggregate([
+  { $match: { status: "completed" } },
+  { $group: { _id: "$userId", total: { $sum: "$amount" } } },
+  { $sort: { total: -1 } },
+  { $limit: 10 }
+]);</code></pre>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Document size limit:</strong> 16MB per document. If you need larger, use GridFS (splits files across chunks).</li>
+      <li><strong>Index size:</strong> Each index adds ~10-20% of the indexed field's total size. Indexes should fit in RAM for best performance — if they don't, queries hit disk.</li>
+      <li><strong>WiredTiger cache:</strong> Default = 50% of (RAM - 1GB). This is MongoDB's working set cache. If your working set exceeds this, performance degrades significantly.</li>
+      <li><strong>Sharding key selection:</strong> The most critical decision in MongoDB at scale. A bad shard key creates hotspots (all writes go to one shard). Good shard keys have high cardinality and distribute writes evenly.</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>No JOINs (by design):</strong> <code>$lookup</code> exists but is slow. If you need lots of JOINs, you probably want a relational DB. Denormalize data into documents instead.</li>
+      <li><strong>Schema validation is optional:</strong> Flexibility is a feature AND a footgun. Without schema validation, you'll eventually have inconsistent documents. Use JSON Schema validation in production.</li>
+      <li><strong>Transaction overhead:</strong> Multi-document transactions (since 4.0) work but add significant overhead. If you need heavy transactional workloads, PostgreSQL is better.</li>
+      <li><strong>ObjectID ordering:</strong> ObjectIDs contain a timestamp component, so they're roughly time-ordered. Don't assume strict ordering — use explicit timestamps.</li>
+    </ul>
+  </div>
+
+  <h2>Tradeoffs</h2>
+  <table>
+    <tr><th>Strength</th><th>Weakness</th></tr>
+    <tr><td>Schema flexibility — evolve without migrations</td><td>No referential integrity (no foreign keys)</td></tr>
+    <tr><td>Great developer experience (JSON-native)</td><td>$lookup (JOIN equivalent) is much slower than SQL JOINs</td></tr>
+    <tr><td>Horizontal scaling via sharding</td><td>Shard key selection is critical and hard to change later</td></tr>
+    <tr><td>Rich aggregation pipeline</td><td>Multi-document transactions are slower than PostgreSQL</td></tr>
+  </table>
+</div>
+
+<!-- ===== REDIS ===== -->
+<div id="db-redis" class="section">
+  <h1>Redis</h1>
+  <p class="subtitle">In-memory data structure store. Sub-millisecond latency for caching, sessions, rate limiting, and real-time data.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-kv">Key-Value / Data Structure Store</span></div></div>
+    <div class="quick-ref-item"><div class="label">Storage</div><div class="value">In-memory (with optional persistence)</div></div>
+    <div class="quick-ref-item"><div class="label">Latency</div><div class="value">&lt;1ms p50</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>Redis is an in-memory data structure server. Unlike simple key-value stores, Redis supports rich data structures: strings, hashes (like mini-objects), lists (linked lists), sets, sorted sets (leaderboards), streams (event logs), bitmaps, HyperLogLogs (approximate counting), and geospatial indexes. All operations are atomic and sub-millisecond.</p>
+    <p><strong>Critical constraint:</strong> All data must fit in RAM. Redis is not a replacement for a primary database — it's a high-performance cache and data structure layer that sits in front of your primary database.</p>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Redis Data Structure</th><th>Example Command</th></tr>
+    <tr><td>Cache (read-through)</td><td>String with TTL</td><td><code>SET user:123 "{...}" EX 3600</code></td></tr>
+    <tr><td>Session store</td><td>Hash</td><td><code>HSET session:abc user_id 123 role admin</code></td></tr>
+    <tr><td>Rate limiter</td><td>String + INCR + EXPIRE</td><td><code>INCR rate:ip:1.2.3.4 → EXPIRE rate:ip:1.2.3.4 60</code></td></tr>
+    <tr><td>Leaderboard</td><td>Sorted Set</td><td><code>ZADD leaderboard 9500 "player1"</code> → <code>ZREVRANGE leaderboard 0 9</code></td></tr>
+    <tr><td>Pub/Sub messaging</td><td>Pub/Sub channels</td><td><code>PUBLISH events "{...}"</code> → <code>SUBSCRIBE events</code></td></tr>
+    <tr><td>Distributed lock</td><td>SET with NX + EX</td><td><code>SET lock:resource abc NX EX 30</code> (Redlock algorithm for distributed)</td></tr>
+    <tr><td>Queue / job processing</td><td>List (LPUSH/BRPOP) or Stream</td><td><code>LPUSH jobs "{...}"</code> → <code>BRPOP jobs 0</code></td></tr>
+  </table>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Memory per key:</strong> Each key has ~50-70 bytes of overhead (pointer, metadata, expiry). A key-value pair with a 100-byte value uses ~170 bytes total.</li>
+      <li><strong>1M keys with 500-byte values:</strong> ~600MB RAM (including overhead)</li>
+      <li><strong>Rule of thumb:</strong> Budget 2x your raw data size for Redis memory (overhead + fragmentation)</li>
+      <li><strong>Max recommended size:</strong> 25GB per instance for predictable performance. Use Redis Cluster for larger datasets (up to 1000 nodes, each with its own key space).</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-red">
+    <ul>
+      <li><strong>Data loss risk:</strong> By default, Redis snapshots to disk periodically (RDB). Data between snapshots can be lost on crash. Enable AOF (Append Only File) for durability, but it's still not as durable as PostgreSQL's WAL.</li>
+      <li><strong>Memory exhaustion:</strong> If Redis runs out of memory, it either rejects writes (default) or evicts keys (configurable). Set <code>maxmemory</code> and <code>maxmemory-policy</code> (e.g., <code>allkeys-lru</code> for cache use cases).</li>
+      <li><strong>Hot keys:</strong> A single key receiving millions of requests creates a hotspot. Solution: shard the key (e.g., <code>counter:1</code> through <code>counter:10</code>, sum on read).</li>
+      <li><strong>Big keys:</strong> Keys with values &gt;10KB or collections with &gt;10K elements cause latency spikes on read/delete. Use <code>SCAN</code> for iteration, <code>UNLINK</code> (async) instead of <code>DEL</code> for big keys.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== DYNAMODB ===== -->
+<div id="db-dynamodb" class="section">
+  <h1>DynamoDB</h1>
+  <p class="subtitle">AWS's fully managed, serverless key-value and document database. Zero-ops scaling.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-kv">Key-Value / Document</span></div></div>
+    <div class="quick-ref-item"><div class="label">Managed By</div><div class="value">AWS (no self-hosting)</div></div>
+    <div class="quick-ref-item"><div class="label">Pricing</div><div class="value">Pay-per-request or provisioned capacity</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>DynamoDB is a fully managed NoSQL database that provides single-digit millisecond performance at any scale. You define tables with a partition key (and optional sort key), and DynamoDB handles partitioning, replication, and scaling automatically. There are no servers to manage, no capacity to plan (in on-demand mode), and no maintenance windows.</p>
+    <p><strong>Key mental model:</strong> Think of DynamoDB as a distributed hash map where the partition key determines which physical partition stores your data, and the sort key enables range queries within a partition.</p>
+  </div>
+
+  <h2>Access Patterns</h2>
+  <pre><code>// Single-table design: all entities in one table
+// Partition Key (PK) + Sort Key (SK) pattern
+
+| PK            | SK              | Data                    |
+|---------------|-----------------|-------------------------|
+| USER#123      | PROFILE         | { name, email, ... }    |
+| USER#123      | ORDER#2024-001  | { total, status, ... }  |
+| USER#123      | ORDER#2024-002  | { total, status, ... }  |
+| ORDER#2024-001| ITEM#1          | { product, qty, ... }   |
+
+// Query: Get all orders for user 123
+PK = "USER#123" AND SK begins_with("ORDER#")
+
+// Query: Get order details
+PK = "ORDER#2024-001" AND SK begins_with("ITEM#")</code></pre>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Item size limit:</strong> 400KB per item. Plan your data model around this.</li>
+      <li><strong>Read capacity unit (RCU):</strong> 1 RCU = 1 strongly consistent read/sec for items up to 4KB. Eventually consistent reads cost 0.5 RCU.</li>
+      <li><strong>Write capacity unit (WCU):</strong> 1 WCU = 1 write/sec for items up to 1KB. A 3KB item costs 3 WCUs.</li>
+      <li><strong>On-demand pricing:</strong> ~$1.25 per million write requests, ~$0.25 per million read requests. No capacity planning needed but more expensive at steady high throughput.</li>
+      <li><strong>Storage cost:</strong> $0.25/GB/month. Cheap for storage; expensive for throughput.</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>Hot partitions:</strong> If one partition key gets disproportionate traffic, that partition becomes a bottleneck. Design keys with high cardinality and even distribution.</li>
+      <li><strong>No JOINs, ever:</strong> You must denormalize your data or use multiple queries. Single-table design pattern is the recommended approach but has a steep learning curve.</li>
+      <li><strong>Scan is expensive:</strong> A full table scan reads every item and costs accordingly. Always use Query (by key) instead of Scan where possible.</li>
+      <li><strong>GSI eventual consistency:</strong> Global Secondary Indexes are eventually consistent (usually milliseconds, but can lag under load). Don't use GSIs for data that must be immediately consistent.</li>
+      <li><strong>Vendor lock-in:</strong> DynamoDB is AWS-only. No self-hosted option. Migration to another database requires rewriting your data access layer.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== CASSANDRA ===== -->
+<div id="db-cassandra" class="section">
+  <h1>Apache Cassandra</h1>
+  <p class="subtitle">Distributed wide-column store designed for massive write throughput and global distribution.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-columnar">Wide-Column</span></div></div>
+    <div class="quick-ref-item"><div class="label">Consistency</div><div class="value">Tunable (ONE, QUORUM, ALL)</div></div>
+    <div class="quick-ref-item"><div class="label">Scaling</div><div class="value">Linear horizontal (peer-to-peer ring)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>Cassandra is a distributed database designed for high write throughput, linear scalability, and no single point of failure. Data is partitioned across nodes using consistent hashing. Every node is equal (no primary/replica distinction) — any node can accept reads and writes for any partition. This makes it ideal for multi-datacenter, globally distributed deployments.</p>
+    <p><strong>Data model:</strong> Data is organized into tables with a partition key (determines which node stores the data) and optional clustering columns (determine sort order within a partition). Think of it as a sorted map of sorted maps: <code>partition_key → (clustering_key → columns)</code>.</p>
+  </div>
+
+  <h2>When to Choose Cassandra</h2>
+  <div class="card card-green">
+    <ul>
+      <li>Write throughput &gt;100K writes/sec with consistent latency</li>
+      <li>Multi-datacenter replication with local reads/writes</li>
+      <li>Time-series data at massive scale (IoT, metrics, logs)</li>
+      <li>No tolerance for single points of failure</li>
+      <li>Predictable latency at scale (no GC pauses in ScyllaDB variant)</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-red">
+    <ul>
+      <li><strong>Model your queries first:</strong> In Cassandra, you design tables around your query patterns, not your entities. Each query pattern may need its own table (denormalization is expected).</li>
+      <li><strong>No ad-hoc queries:</strong> You can only efficiently query by partition key + clustering key. Any other access pattern requires a new table or secondary index (which are slow at scale).</li>
+      <li><strong>Tombstones:</strong> Deletes create "tombstones" (markers) that persist until compaction. Too many tombstones cause read amplification and OOM errors. Set appropriate TTLs and compaction strategies.</li>
+      <li><strong>Consistency tradeoffs:</strong> <code>QUORUM</code> reads/writes provide strong consistency but at the cost of latency and availability. <code>ONE</code> is fast but may read stale data.</li>
+      <li><strong>Operational complexity:</strong> Running Cassandra well requires understanding compaction strategies, repair cycles, and JVM tuning. Consider managed services (DataStax Astra, Amazon Keyspaces) or ScyllaDB (C++ rewrite, no JVM).</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== ELASTICSEARCH ===== -->
+<div id="db-elastic" class="section">
+  <h1>Elasticsearch</h1>
+  <p class="subtitle">Distributed search and analytics engine built on Apache Lucene. The standard for full-text search.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-search">Search Engine</span></div></div>
+    <div class="quick-ref-item"><div class="label">Based On</div><div class="value">Apache Lucene</div></div>
+    <div class="quick-ref-item"><div class="label">Query</div><div class="value">Query DSL (JSON) or SQL</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>Elasticsearch stores JSON documents and builds an inverted index — instead of mapping documents to words (like a relational DB), it maps every word to the documents containing it. This makes full-text search extremely fast: finding all documents containing "ethereum smart contract" is an index lookup, not a table scan.</p>
+    <p>Beyond search, Elasticsearch powers log analysis (ELK stack: Elasticsearch + Logstash + Kibana), application performance monitoring, security analytics, and business intelligence dashboards.</p>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>How It Works</th></tr>
+    <tr><td>Application search</td><td>Index product catalogs, articles, user profiles. Query with relevance scoring, fuzzy matching, autocomplete, faceted search.</td></tr>
+    <tr><td>Log analysis (ELK/EFK)</td><td>Ingest logs via Logstash/Fluentd → store in Elasticsearch → visualize in Kibana. Standard for observability.</td></tr>
+    <tr><td>Metrics / APM</td><td>Store time-series metrics, trace spans. Query by time range, aggregate by service/endpoint.</td></tr>
+    <tr><td>Geospatial search</td><td>Index documents with lat/lon coordinates. Query by bounding box, distance, polygon.</td></tr>
+  </table>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Index size:</strong> Typically 10-15% larger than raw JSON data (inverted index + doc values + stored fields).</li>
+      <li><strong>Shard sizing:</strong> Target 10-50GB per shard. Too many small shards = overhead. Too few large shards = slow queries.</li>
+      <li><strong>Heap memory:</strong> Set JVM heap to 50% of RAM, max 31GB (compressed oops limit). Remaining RAM is used for filesystem cache.</li>
+      <li><strong>Replicas:</strong> Each replica doubles storage. 1 primary + 1 replica = 2x storage. Replicas provide read scaling and fault tolerance.</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>Not a primary database:</strong> Elasticsearch can lose data under certain failure conditions. Always use it as a secondary index/search layer backed by a primary database.</li>
+      <li><strong>Near-real-time:</strong> Documents are searchable ~1 second after indexing (refresh interval). Not suitable for "write then immediately read" patterns without explicit refresh.</li>
+      <li><strong>Mapping explosion:</strong> Dynamic mapping creates a field for every unique JSON key. If your documents have variable keys (user-generated), you'll exhaust memory. Set explicit mappings.</li>
+      <li><strong>Deep pagination is expensive:</strong> <code>from + size</code> pagination beyond 10,000 results is prohibited by default (and slow). Use <code>search_after</code> or <code>scroll</code> for deep pagination.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== NEO4J ===== -->
+<div id="db-neo4j" class="section">
+  <h1>Neo4j</h1>
+  <p class="subtitle">The leading graph database. Native graph storage and processing for highly connected data.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-graph">Graph</span></div></div>
+    <div class="quick-ref-item"><div class="label">Query Language</div><div class="value">Cypher</div></div>
+    <div class="quick-ref-item"><div class="label">Storage</div><div class="value">Native graph (index-free adjacency)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>Neo4j stores data as nodes (entities), relationships (edges between nodes), and properties (key-value pairs on both). Unlike relational databases where JOINs get exponentially slower with depth, Neo4j uses <strong>index-free adjacency</strong> — each node physically stores pointers to its neighbors. Traversing relationships is O(1) per hop regardless of database size.</p>
+    <p><strong>Cypher query language</strong> uses ASCII-art patterns to express graph queries:</p>
+    <pre><code>// Find friends of friends who work at Nomic
+MATCH (me:Person {name: "Torfinn"})-[:FRIEND]->()-[:FRIEND]->(fof:Person)-[:WORKS_AT]->(c:Company {name: "Nomic"})
+RETURN fof.name
+
+// Shortest path between two people
+MATCH path = shortestPath((a:Person {name: "Alice"})-[*..6]-(b:Person {name: "Bob"}))
+RETURN path</code></pre>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Why Graph Wins</th></tr>
+    <tr><td>Social networks</td><td>Friends, followers, mutual connections — all relationship traversals. SQL needs recursive CTEs; Neo4j does it in one pattern match.</td></tr>
+    <tr><td>Fraud detection</td><td>Find circular money flows, shared identifiers across accounts, unusual connection patterns. Graphs reveal structures invisible in tables.</td></tr>
+    <tr><td>Recommendation engines</td><td>"People who liked X also liked Y" = 2-hop traversal. "Products frequently bought together" = co-purchase graph.</td></tr>
+    <tr><td>Knowledge graphs</td><td>Ontologies, taxonomies, semantic relationships. "What is connected to X, and how?"</td></tr>
+    <tr><td>Network/infrastructure mapping</td><td>Servers, services, dependencies, blast radius analysis. "If this node fails, what's affected?"</td></tr>
+  </table>
+
+  <h2>Gotchas</h2>
+  <div class="card card-orange">
+    <ul>
+      <li><strong>Not for tabular data:</strong> If your queries are mostly "give me all records where field = X" without traversals, use a relational database. Neo4j's overhead for simple lookups is unnecessary.</li>
+      <li><strong>Write throughput:</strong> Neo4j is optimized for reads/traversals, not high-volume writes. Bulk loading requires special tools (neo4j-admin import).</li>
+      <li><strong>Scaling:</strong> Primarily scales vertically. Neo4j Fabric provides federated queries across instances but isn't true horizontal sharding. For very large graphs (&gt;100B edges), consider purpose-built distributed graph systems.</li>
+      <li><strong>Super nodes:</strong> Nodes with millions of relationships (e.g., a popular celebrity in a social graph) cause performance problems. Use relationship types and direction to partition traversals.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== TIMESCALEDB ===== -->
+<div id="db-timescale" class="section">
+  <h1>TimescaleDB</h1>
+  <p class="subtitle">Time-series database built as a PostgreSQL extension. Full SQL power on time-stamped data.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-timeseries">Time-Series</span></div></div>
+    <div class="quick-ref-item"><div class="label">Based On</div><div class="value">PostgreSQL extension</div></div>
+    <div class="quick-ref-item"><div class="label">ACID</div><div class="value">Full (inherits from PostgreSQL)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>TimescaleDB extends PostgreSQL with automatic time-based partitioning (hypertables), continuous aggregates (materialized views that update incrementally), compression (10-20x storage reduction on older data), and data retention policies (automatically drop old partitions). Because it's a PostgreSQL extension, you get full SQL, JOINs with regular tables, all PostgreSQL ecosystem tools, and all existing extensions (PostGIS, pgvector, etc.).</p>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>TimescaleDB Feature</th></tr>
+    <tr><td>Application metrics (latency, throughput, errors)</td><td>Hypertables with continuous aggregates for dashboards. Compression on data &gt;7 days old.</td></tr>
+    <tr><td>IoT sensor data</td><td>High-ingest hypertables partitioned by time + device_id. Retention policy drops data &gt;1 year.</td></tr>
+    <tr><td>Financial market data</td><td>Tick data at millisecond resolution. OHLCV continuous aggregates for candlestick charts.</td></tr>
+    <tr><td>Blockchain event indexing</td><td>Store contract events with block timestamp as time dimension. JOIN with relational data (addresses, labels).</td></tr>
+  </table>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Chunk sizing:</strong> Hypertables auto-partition into chunks (default: 7 days). Target 25% of available memory per chunk for best performance.</li>
+      <li><strong>Compression ratio:</strong> 10-20x typical for time-series data (timestamps are highly compressible). 1TB raw → 50-100GB compressed.</li>
+      <li><strong>Ingest rate:</strong> Handles 100K-1M+ rows/sec depending on hardware and row width.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== CLICKHOUSE ===== -->
+<div id="db-clickhouse" class="section">
+  <h1>ClickHouse</h1>
+  <p class="subtitle">Open-source columnar OLAP database. Scans billions of rows in seconds.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item"><div class="label">Type</div><div class="value"><span class="db-badge db-columnar">Columnar / OLAP</span></div></div>
+    <div class="quick-ref-item"><div class="label">Origin</div><div class="value">Yandex (now ClickHouse Inc.)</div></div>
+    <div class="quick-ref-item"><div class="label">Query</div><div class="value">SQL (extended)</div></div>
+  </div>
+
+  <h2>What It Is</h2>
+  <div class="card card-accent">
+    <p>ClickHouse stores data in columnar format — instead of storing all columns of a row together (row-oriented), it stores all values of a column together. This is dramatically faster for analytical queries that scan a few columns across millions/billions of rows (e.g., "average transaction value per day for the last year"). Columnar storage also enables extreme compression (similar values in the same column compress well).</p>
+    <p><strong>Key insight:</strong> ClickHouse is for OLAP (Online Analytical Processing) — read-heavy analytical queries on large datasets. It is NOT for OLTP (Online Transaction Processing) — frequent small updates, transactions, or point queries. Don't use ClickHouse where you'd use PostgreSQL.</p>
+  </div>
+
+  <h2>Common Patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Example</th></tr>
+    <tr><td>Business analytics / BI dashboards</td><td>Daily active users, revenue by region, conversion funnels — all computed on billions of events in real-time.</td></tr>
+    <tr><td>Log analytics</td><td>Replacement for ELK stack at scale. Faster queries, better compression, lower cost.</td></tr>
+    <tr><td>Blockchain analytics</td><td>Dune Analytics uses ClickHouse. Scan every Ethereum transaction ever to answer "how much volume did Uniswap do last month?"</td></tr>
+    <tr><td>Product analytics</td><td>Event tracking (PostHog, Plausible use ClickHouse). "What percentage of users who did X also did Y within 7 days?"</td></tr>
+  </table>
+
+  <h2>Sizing Math</h2>
+  <div class="card card-accent">
+    <ul>
+      <li><strong>Compression:</strong> 5-15x typical. 1TB raw data → 70-200GB on disk. ClickHouse uses LZ4 (fast) or ZSTD (better ratio) per column.</li>
+      <li><strong>Query speed:</strong> Scans ~1-2 billion rows/sec per core. A 100M row query on a 16-core machine takes ~0.5s if data is in page cache.</li>
+      <li><strong>Ingest rate:</strong> 500K-2M+ rows/sec per node for typical schemas. Batch inserts (1000+ rows) are 10-100x faster than single-row inserts.</li>
+    </ul>
+  </div>
+
+  <h2>Gotchas</h2>
+  <div class="card card-red">
+    <ul>
+      <li><strong>No UPDATE/DELETE (almost):</strong> ClickHouse is append-optimized. Mutations (updates/deletes) are async, heavy operations — not suitable for frequent modifications. Use ReplacingMergeTree for eventual deduplication.</li>
+      <li><strong>No transactions:</strong> No ACID. No multi-statement transactions. Inserts are atomic at the block level, not the row level.</li>
+      <li><strong>Single-row inserts are terrible:</strong> Each insert creates a new data part that must be merged. Insert in batches of 1000+ rows, or use a buffer table.</li>
+      <li><strong>JOINs are limited:</strong> Right table in a JOIN must fit in memory. For large JOINs, use dictionary tables or pre-aggregate data.</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-databases -->
+
 
 <!-- ================================================================== -->
 <!-- JAVASCRIPT                                                          -->
@@ -3342,6 +4288,21 @@ function calcL2() {
   document.getElementById('l2-opcost').textContent = '$' + opCostUsd.toFixed(4);
   document.getElementById('l2-arbcost').textContent = '$' + arbCostUsd.toFixed(4);
   document.getElementById('l2-savings').textContent = savings + '% cheaper on OP';
+}
+
+function calcDbSize() {
+  var rows = parseInt(document.getElementById('db-rows').value) || 1000000;
+  var rowBytes = parseInt(document.getElementById('db-rowsize').value) || 500;
+  var growthPct = parseFloat(document.getElementById('db-growth').value) || 10;
+  var years = parseInt(document.getElementById('db-years').value) || 3;
+  var indexOverhead = 1.3;
+  var rawGb = (rows * rowBytes) / 1e9;
+  var withIndexGb = rawGb * indexOverhead;
+  var finalGb = withIndexGb * Math.pow(1 + growthPct/100, years);
+  document.getElementById('db-raw').textContent = rawGb.toFixed(2) + ' GB';
+  document.getElementById('db-indexed').textContent = withIndexGb.toFixed(2) + ' GB';
+  document.getElementById('db-projected').textContent = finalGb.toFixed(2) + ' GB (' + years + 'yr)';
+  document.getElementById('db-tier').textContent = finalGb < 10 ? 'Small (single node OK)' : finalGb < 500 ? 'Medium (consider read replicas)' : finalGb < 5000 ? 'Large (sharding or partitioning needed)' : 'Very Large (distributed system required)';
 }
 
 document.addEventListener('DOMContentLoaded', function() {
