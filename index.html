@@ -3496,44 +3496,146 @@ jobs:
 <!-- ===== COMPARISON MATRIX ===== -->
 <div id="db-comparison" class="section">
   <h1>Database Comparison Matrix</h1>
-  <p class="subtitle">Side-by-side comparison of the 10 databases across critical dimensions.</p>
+  <p class="subtitle">Side-by-side comparison of the 10 databases across critical dimensions. Each card shows key characteristics at a glance.</p>
 
-  <div style="overflow-x:auto;">
-  <table>
-    <tr>
-      <th>Database</th><th>Type</th><th>Data Model</th><th>Query Language</th><th>ACID</th><th>Scaling Model</th><th>Latency (p50)</th><th>Best For</th><th>Worst For</th>
-    </tr>
-    <tr>
-      <td><strong>PostgreSQL</strong></td><td><span class="db-badge db-relational">Relational</span></td><td>Tables/rows</td><td>SQL</td><td>Full</td><td>Vertical + read replicas + Citus</td><td>1-5ms</td><td>General purpose, complex queries</td><td>Extreme write throughput (&gt;100K writes/s)</td>
-    </tr>
-    <tr>
-      <td><strong>MySQL</strong></td><td><span class="db-badge db-relational">Relational</span></td><td>Tables/rows</td><td>SQL</td><td>Full (InnoDB)</td><td>Vertical + read replicas + Vitess</td><td>1-5ms</td><td>Web apps, WordPress, simple CRUD</td><td>Complex queries, JSON-heavy workloads</td>
-    </tr>
-    <tr>
-      <td><strong>MongoDB</strong></td><td><span class="db-badge db-document">Document</span></td><td>JSON documents</td><td>MQL (MongoDB Query)</td><td>Multi-doc (4.0+)</td><td>Horizontal (sharding)</td><td>1-10ms</td><td>Flexible schemas, rapid iteration</td><td>Complex JOINs, strict consistency</td>
-    </tr>
-    <tr>
-      <td><strong>Redis</strong></td><td><span class="db-badge db-kv">Key-Value</span></td><td>Strings, hashes, lists, sets, sorted sets, streams</td><td>Commands</td><td>No (single-op atomic)</td><td>Cluster (hash slots)</td><td>&lt;1ms</td><td>Caching, sessions, rate limiting, pub/sub</td><td>Primary storage, complex queries, data &gt; RAM</td>
-    </tr>
-    <tr>
-      <td><strong>DynamoDB</strong></td><td><span class="db-badge db-kv">Key-Value / Document</span></td><td>Items (key-value + attributes)</td><td>PartiQL / API</td><td>Single-table transactions</td><td>Horizontal (auto, managed)</td><td>1-10ms</td><td>Serverless, predictable scale, AWS native</td><td>Complex queries, ad-hoc analytics, cross-table JOINs</td>
-    </tr>
-    <tr>
-      <td><strong>Cassandra</strong></td><td><span class="db-badge db-columnar">Wide-Column</span></td><td>Partitions → rows → columns</td><td>CQL</td><td>Tunable consistency</td><td>Horizontal (ring, peer-to-peer)</td><td>1-10ms</td><td>Write-heavy, global distribution, time-series at scale</td><td>Ad-hoc queries, JOINs, small datasets</td>
-    </tr>
-    <tr>
-      <td><strong>Elasticsearch</strong></td><td><span class="db-badge db-search">Search Engine</span></td><td>JSON documents (inverted index)</td><td>Query DSL / SQL</td><td>No (near-real-time)</td><td>Horizontal (shards + replicas)</td><td>5-50ms</td><td>Full-text search, log analysis, autocomplete</td><td>Primary database, ACID transactions, exact match at scale</td>
-    </tr>
-    <tr>
-      <td><strong>Neo4j</strong></td><td><span class="db-badge db-graph">Graph</span></td><td>Nodes + relationships + properties</td><td>Cypher</td><td>Full</td><td>Vertical + Fabric (federated)</td><td>1-10ms</td><td>Social graphs, recommendations, fraud detection</td><td>Tabular data, aggregations, high write throughput</td>
-    </tr>
-    <tr>
-      <td><strong>TimescaleDB</strong></td><td><span class="db-badge db-timeseries">Time-Series</span></td><td>Hypertables (auto-partitioned)</td><td>SQL (full PostgreSQL)</td><td>Full (PostgreSQL)</td><td>Vertical + multi-node</td><td>1-10ms</td><td>Metrics, IoT, monitoring, financial ticks</td><td>Non-temporal data, graph queries</td>
-    </tr>
-    <tr>
-      <td><strong>ClickHouse</strong></td><td><span class="db-badge db-columnar">Columnar / OLAP</span></td><td>Columnar tables</td><td>SQL (extended)</td><td>No (eventual for replicated tables)</td><td>Horizontal (shards + replicas)</td><td>50-500ms (analytical)</td><td>Analytics on billions of rows, log analysis, BI</td><td>OLTP, frequent updates, small point queries</td>
-    </tr>
-  </table>
+  <!-- PostgreSQL -->
+  <div class="card card-accent" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-relational">Relational</span> PostgreSQL</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Tables with rows and columns, fixed schema with support for JSONB semi-structured data</td></tr>
+      <tr><th>Query Language</th><td>SQL (full standard compliance, plus extensions: window functions, CTEs, lateral joins, JSONB operators)</td></tr>
+      <tr><th>ACID Support</th><td>Full ACID with MVCC (Multi-Version Concurrency Control) — readers never block writers</td></tr>
+      <tr><th>Scaling Model</th><td>Vertical scaling + read replicas (streaming replication) + Citus extension for horizontal sharding</td></tr>
+      <tr><th>Typical Latency</th><td>1-5ms (point queries), 10-100ms (complex aggregations)</td></tr>
+      <tr><th>Best For</th><td>General-purpose applications, complex queries with JOINs, JSONB workloads, full-text search, geospatial (PostGIS)</td></tr>
+      <tr><th>Worst For</th><td>Extreme write throughput (&gt;100K writes/s sustained), globally distributed multi-master writes</td></tr>
+    </table>
+  </div>
+
+  <!-- MySQL -->
+  <div class="card card-accent" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-relational">Relational</span> MySQL</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Tables with rows and columns, fixed schema (InnoDB engine provides row-level locking and crash recovery)</td></tr>
+      <tr><th>Query Language</th><td>SQL (good standard support, fewer advanced features than PostgreSQL — limited window functions in older versions)</td></tr>
+      <tr><th>ACID Support</th><td>Full ACID with InnoDB engine (MyISAM engine is NOT ACID-compliant — avoid for production)</td></tr>
+      <tr><th>Scaling Model</th><td>Vertical scaling + async read replicas (battle-tested at Meta scale) + Vitess for horizontal sharding</td></tr>
+      <tr><th>Typical Latency</th><td>1-5ms (simple queries), faster than PostgreSQL on simple reads in some benchmarks</td></tr>
+      <tr><th>Best For</th><td>Web applications (LAMP stack), WordPress ecosystem, read-heavy simple CRUD, teams already on MySQL</td></tr>
+      <tr><th>Worst For</th><td>Complex analytical queries, JSON-heavy workloads, advanced SQL features (recursive CTEs, lateral joins)</td></tr>
+    </table>
+  </div>
+
+  <!-- MongoDB -->
+  <div class="card card-green" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-document">Document</span> MongoDB</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>BSON (Binary JSON) documents in collections — each document can have different fields, supporting nested objects and arrays natively</td></tr>
+      <tr><th>Query Language</th><td>MQL (MongoDB Query Language) — JSON-based query syntax with aggregation pipelines for complex transformations</td></tr>
+      <tr><th>ACID Support</th><td>Multi-document ACID transactions since version 4.0, but with higher overhead than relational databases — best when used sparingly</td></tr>
+      <tr><th>Scaling Model</th><td>Horizontal sharding (partition data across nodes by shard key) + replica sets (automatic failover)</td></tr>
+      <tr><th>Typical Latency</th><td>1-10ms (indexed queries), 10-100ms+ (aggregation pipelines on large collections)</td></tr>
+      <tr><th>Best For</th><td>Flexible/evolving schemas, content management, product catalogs with variable attributes, rapid prototyping</td></tr>
+      <tr><th>Worst For</th><td>Complex multi-collection JOINs ($lookup is slow), workloads requiring strict referential integrity</td></tr>
+    </table>
+  </div>
+
+  <!-- Redis -->
+  <div class="card card-orange" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-kv">Key-Value</span> Redis</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>In-memory data structures: strings, hashes, lists, sets, sorted sets, streams, bitmaps, HyperLogLogs, geospatial indexes</td></tr>
+      <tr><th>Query Language</th><td>Command-based API (GET, SET, HGET, ZADD, etc.) — no SQL, no query language — each data structure has its own commands</td></tr>
+      <tr><th>ACID Support</th><td>No transactions in the traditional sense. Individual commands are atomic. MULTI/EXEC provides atomic batches but no rollback.</td></tr>
+      <tr><th>Scaling Model</th><td>Redis Cluster (hash slot partitioning across nodes) — up to 1000 nodes. Each key maps to one of 16,384 hash slots.</td></tr>
+      <tr><th>Typical Latency</th><td>&lt;1ms p50 — sub-millisecond for nearly all operations because everything is in RAM</td></tr>
+      <tr><th>Best For</th><td>Caching, session storage, rate limiting, leaderboards, pub/sub messaging, distributed locks, real-time counters</td></tr>
+      <tr><th>Worst For</th><td>Primary data storage (data loss risk), datasets larger than available RAM, complex queries on data content</td></tr>
+    </table>
+  </div>
+
+  <!-- DynamoDB -->
+  <div class="card card-orange" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-kv">Key-Value / Document</span> DynamoDB</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Items with attributes, organized by partition key (required) + sort key (optional). Each item can have different attributes (schema-less within a table).</td></tr>
+      <tr><th>Query Language</th><td>PartiQL (SQL-compatible) or native API. Queries MUST include partition key — no full table scans by design.</td></tr>
+      <tr><th>ACID Support</th><td>Single-table ACID transactions (up to 100 items, 4MB). No cross-table transactions.</td></tr>
+      <tr><th>Scaling Model</th><td>Fully managed horizontal scaling — AWS handles all partitioning, replication, and capacity automatically. On-demand or provisioned modes.</td></tr>
+      <tr><th>Typical Latency</th><td>1-10ms (consistent reads), &lt;5ms (eventually consistent reads). DAX cache layer adds &lt;1ms caching.</td></tr>
+      <tr><th>Best For</th><td>Serverless architectures, predictable high-scale workloads, AWS-native applications, zero-ops requirements</td></tr>
+      <tr><th>Worst For</th><td>Complex ad-hoc queries, cross-table JOINs, analytics/reporting, multi-cloud (AWS lock-in)</td></tr>
+    </table>
+  </div>
+
+  <!-- Cassandra -->
+  <div class="card card-red" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-columnar">Wide-Column</span> Apache Cassandra</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Wide-column store: partition key → clustering key → columns. Data is partitioned across nodes via consistent hashing. Each partition can have millions of rows.</td></tr>
+      <tr><th>Query Language</th><td>CQL (Cassandra Query Language) — SQL-like syntax but restricted: queries MUST include partition key, no JOINs, no subqueries, no arbitrary WHERE clauses</td></tr>
+      <tr><th>ACID Support</th><td>Tunable consistency (ONE, QUORUM, ALL per query). Lightweight transactions (compare-and-set) available but expensive. Not full ACID.</td></tr>
+      <tr><th>Scaling Model</th><td>Peer-to-peer ring architecture — every node is equal, no single point of failure. Add nodes for linear throughput increase. Multi-datacenter replication built-in.</td></tr>
+      <tr><th>Typical Latency</th><td>1-10ms (local reads/writes at QUORUM), sub-ms with LOCAL_ONE consistency</td></tr>
+      <tr><th>Best For</th><td>Massive write throughput (&gt;100K writes/s), globally distributed workloads, time-series at scale, zero-downtime requirements</td></tr>
+      <tr><th>Worst For</th><td>Ad-hoc queries, small datasets (&lt;10GB — overhead not worth it), workloads requiring JOINs or aggregations</td></tr>
+    </table>
+  </div>
+
+  <!-- Elasticsearch -->
+  <div class="card card-orange" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-search">Search Engine</span> Elasticsearch</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>JSON documents stored with inverted indexes — maps every term to the documents containing it, enabling instant full-text search across millions of documents</td></tr>
+      <tr><th>Query Language</th><td>Query DSL (JSON-based, highly expressive: bool queries, fuzzy matching, relevance scoring, aggregations) or SQL (via plugin)</td></tr>
+      <tr><th>ACID Support</th><td>No ACID. Near-real-time indexing (~1s refresh interval). Documents may not be immediately searchable after write.</td></tr>
+      <tr><th>Scaling Model</th><td>Horizontal scaling via shards (data partitions) + replicas (copies for fault tolerance and read scaling). Managed by cluster coordinator.</td></tr>
+      <tr><th>Typical Latency</th><td>5-50ms (search queries), 10-200ms (complex aggregations), ~1s indexing delay</td></tr>
+      <tr><th>Best For</th><td>Full-text search, log analysis (ELK/EFK stack), autocomplete, faceted search, application performance monitoring</td></tr>
+      <tr><th>Worst For</th><td>Primary database (data loss risk), ACID transactions, exact-match workloads better served by a relational DB</td></tr>
+    </table>
+  </div>
+
+  <!-- Neo4j -->
+  <div class="card card-purple" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-graph">Graph</span> Neo4j</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Property graph: nodes (entities) + relationships (typed, directed edges) + properties (key-value pairs on both). Uses index-free adjacency — each node stores physical pointers to neighbors.</td></tr>
+      <tr><th>Query Language</th><td>Cypher — ASCII-art pattern matching: <code>(a)-[:KNOWS]->(b)</code>. Intuitive for graph traversals. Also supports GQL (upcoming ISO standard).</td></tr>
+      <tr><th>ACID Support</th><td>Full ACID transactions (single-node deployments). Causal consistency in clustered mode.</td></tr>
+      <tr><th>Scaling Model</th><td>Primarily vertical. Neo4j Fabric provides federated queries across shards. Not truly horizontally scalable for writes like Cassandra/DynamoDB.</td></tr>
+      <tr><th>Typical Latency</th><td>1-10ms (relationship traversals — constant time per hop regardless of graph size)</td></tr>
+      <tr><th>Best For</th><td>Social networks, fraud detection, recommendation engines, knowledge graphs, dependency analysis, network topology</td></tr>
+      <tr><th>Worst For</th><td>Tabular/aggregation queries, high write throughput, data that doesn't have meaningful relationships</td></tr>
+    </table>
+  </div>
+
+  <!-- TimescaleDB -->
+  <div class="card card-teal" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-timeseries">Time-Series</span> TimescaleDB</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Hypertables — PostgreSQL tables automatically partitioned by time (and optionally by another dimension like device_id). Looks and behaves like a regular PostgreSQL table.</td></tr>
+      <tr><th>Query Language</th><td>Full PostgreSQL SQL — JOINs, window functions, CTEs, all extensions. Plus time-series specific: continuous aggregates, time_bucket(), data retention policies.</td></tr>
+      <tr><th>ACID Support</th><td>Full ACID (inherits everything from PostgreSQL — it IS PostgreSQL with an extension)</td></tr>
+      <tr><th>Scaling Model</th><td>Vertical + multi-node (TimescaleDB distributed hypertables). Compression provides 10-20x storage reduction on cold data.</td></tr>
+      <tr><th>Typical Latency</th><td>1-10ms (recent data queries), 10-100ms (queries spanning compressed historical data)</td></tr>
+      <tr><th>Best For</th><td>Metrics, IoT sensor data, financial tick data, monitoring/observability, blockchain event indexing with relational context</td></tr>
+      <tr><th>Worst For</th><td>Non-temporal data (just use regular PostgreSQL), graph queries, document-style flexible schemas</td></tr>
+    </table>
+  </div>
+
+  <!-- ClickHouse -->
+  <div class="card card-red" style="margin-bottom:20px;">
+    <h3><span class="db-badge db-columnar">Columnar / OLAP</span> ClickHouse</h3>
+    <table>
+      <tr><th style="width:25%">Data Model</th><td>Columnar storage — all values of a column stored together on disk. Enables extreme compression and vectorized processing across billions of rows.</td></tr>
+      <tr><th>Query Language</th><td>SQL (extended with ClickHouse-specific functions for arrays, dates, URLs, JSON, approximate algorithms). Very expressive for analytical queries.</td></tr>
+      <tr><th>ACID Support</th><td>No traditional ACID. Inserts are atomic at the block level. No multi-statement transactions. Mutations (UPDATE/DELETE) are async background operations.</td></tr>
+      <tr><th>Scaling Model</th><td>Horizontal via sharding + replicas. Each shard holds a portion of the data. ReplicatedMergeTree engine handles replication via ZooKeeper/ClickHouse Keeper.</td></tr>
+      <tr><th>Typical Latency</th><td>50-500ms for analytical queries scanning billions of rows. NOT suitable for &lt;10ms point queries.</td></tr>
+      <tr><th>Best For</th><td>Analytics on billions of rows, BI dashboards, log analysis at scale, product analytics (PostHog), blockchain analytics (Dune)</td></tr>
+      <tr><th>Worst For</th><td>OLTP workloads, frequent updates/deletes, single-row point queries, applications needing ACID transactions</td></tr>
+    </table>
   </div>
 
   <h2>CAP Theorem Positioning</h2>
