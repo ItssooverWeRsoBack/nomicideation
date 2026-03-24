@@ -2146,6 +2146,21 @@ export const hardhatPlugin = {
       <span class="icon">&#x26FD;</span> Gas &amp; Fees
     </div>
   </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">&#x25B6;</span>
+      <span class="icon">&#x1F4A3;</span> Footguns &amp; Pitfalls
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('crypto-footguns'); setActiveLeaf(this)">Common Footguns</div>
+      <div class="tree-leaf" onclick="showSection('crypto-reentrancy'); setActiveLeaf(this)">Reentrancy Deep Dive</div>
+      <div class="tree-leaf" onclick="showSection('crypto-ecrecover'); setActiveLeaf(this)">ECRecover &amp; Signatures</div>
+      <div class="tree-leaf" onclick="showSection('crypto-erc4337-deep'); setActiveLeaf(this)">ERC-4337 Deep Dive</div>
+      <div class="tree-leaf" onclick="showSection('crypto-frontrunning'); setActiveLeaf(this)">Front-Running &amp; MEV</div>
+      <div class="tree-leaf" onclick="showSection('crypto-upgrade-bugs'); setActiveLeaf(this)">Upgrade &amp; Storage Bugs</div>
+      <div class="tree-leaf" onclick="showSection('crypto-troubleshooting'); setActiveLeaf(this)">Troubleshooting Guide</div>
+    </div>
+  </div>
 </div>
 
 <!-- MAIN CONTENT -->
@@ -2359,6 +2374,593 @@ function transfer(address to, uint256 amount) external returns (bool success);</
   </table></div>
 
   <div class="card card-orange"><h3>L2 Gas Differences</h3><p>L2 networks have different fee models. On Optimism/Base: total fee = L2 execution fee + L1 data availability fee. A $0.01 L2 execution might cost $0.10-1.00 total due to L1 data posting. This is why L2 simulation in Hardhat requires chain-specific gas overrides.</p></div>
+</div>
+
+<!-- FOOTGUNS: COMMON -->
+<div id="crypto-footguns" class="section">
+  <h1>Smart Contract Footguns &amp; Common Pitfalls</h1>
+  <p class="subtitle">The most dangerous mistakes in smart contract development, ranked by frequency and severity. Knowing these cold demonstrates security awareness in any product interview.</p>
+
+  <div class="callout callout-warn">
+    <strong>Why this matters for a PM:</strong> Every one of these footguns represents a potential audit finding, a user-funds-at-risk incident, or a product decision about what Hardhat/EDR should catch automatically. Understanding them helps you prioritize debugging features, error messages, and static analysis rules.
+  </div>
+
+  <h2>The Top 10 Smart Contract Footguns</h2>
+
+  <div class="card card-red">
+    <h3>1. Reentrancy</h3>
+    <p><strong>What it is:</strong> When a contract makes an external call to another contract before updating its own state, the called contract can "re-enter" the original function and exploit the stale state. This is the vulnerability that caused the 2016 DAO hack ($60M lost), which led to the Ethereum/Ethereum Classic hard fork.</p>
+    <p><strong>Example:</strong> A withdraw function sends ETH to the caller before setting their balance to zero. The caller's receive/fallback function re-calls withdraw, draining the contract because the balance hasn't been updated yet.</p>
+    <p><strong>Fix:</strong> Checks-Effects-Interactions pattern (update state BEFORE making external calls) + ReentrancyGuard modifier (OpenZeppelin). Solidity 0.8+ doesn't prevent this automatically.</p>
+    <p><strong>Hardhat relevance:</strong> EDR's transaction tracing can visualize reentrancy call stacks. A static analysis skill via Slang could detect CEI violations.</p>
+  </div>
+
+  <div class="card card-red">
+    <h3>2. Integer Overflow/Underflow</h3>
+    <p><strong>What it is:</strong> Before Solidity 0.8, arithmetic operations silently wrapped around. <code>uint256(0) - 1 = 2^256 - 1</code> (a massive number instead of an error). Attackers could manipulate balances or bypass checks.</p>
+    <p><strong>Fix:</strong> Solidity 0.8+ has built-in overflow checks (reverts on overflow). For older contracts, OpenZeppelin's SafeMath library. Use <code>unchecked { }</code> blocks deliberately when you need wrapping behavior (gas optimization).</p>
+    <p><strong>Nuance:</strong> Even with 0.8+, <code>unchecked</code> blocks are common in gas-optimized DeFi code — auditors must verify each one.</p>
+  </div>
+
+  <div class="card card-red">
+    <h3>3. Unprotected External Calls / Unchecked Return Values</h3>
+    <p><strong>What it is:</strong> Low-level calls (<code>.call()</code>, <code>.send()</code>, <code>.transfer()</code>) return a boolean indicating success, but many contracts don't check it. The transaction continues as if the call succeeded even when it failed. ERC-20 tokens are particularly dangerous here — some tokens (like USDT) don't return a boolean from <code>transfer()</code>, breaking contracts that expect one.</p>
+    <p><strong>Fix:</strong> Always check return values. Use OpenZeppelin's <code>SafeERC20</code> library which handles non-standard tokens. Prefer <code>.call()</code> over <code>.transfer()</code> (the latter has a hard 2300 gas limit that breaks with some contract wallets).</p>
+  </div>
+
+  <div class="card card-red">
+    <h3>4. Access Control Failures</h3>
+    <p><strong>What it is:</strong> Functions that should be restricted (admin-only, owner-only) are left <code>public</code> or <code>external</code> without access control modifiers. Anyone can call them — drain funds, pause the contract, change critical parameters.</p>
+    <p><strong>Common variants:</strong> Missing <code>onlyOwner</code> modifier on sensitive functions. Using <code>tx.origin</code> instead of <code>msg.sender</code> for authentication (vulnerable to phishing attacks through intermediary contracts). Forgetting to transfer ownership after deployment.</p>
+    <p><strong>Fix:</strong> OpenZeppelin's <code>Ownable</code> or <code>AccessControl</code>. Role-based access for complex systems. Never use <code>tx.origin</code> for authorization.</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>5. Front-Running / Transaction Ordering Dependence</h3>
+    <p><strong>What it is:</strong> Because pending transactions are visible in the mempool, attackers can see a profitable transaction and submit their own with a higher gas price to execute first. Common in DEX swaps (sandwich attacks), NFT mints, and oracle updates.</p>
+    <p><strong>Fix:</strong> Commit-reveal schemes, Flashbots Protect (private mempool), slippage limits in DEX interactions, batch auctions. See the dedicated Front-Running section for details.</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>6. Oracle Manipulation</h3>
+    <p><strong>What it is:</strong> Contracts that rely on on-chain price feeds (e.g., Uniswap spot price) can be exploited by manipulating the price within a single transaction using flash loans. Attacker borrows huge amount → manipulates pool price → exploits target contract → repays loan — all in one atomic transaction.</p>
+    <p><strong>Fix:</strong> Use time-weighted average prices (TWAP) instead of spot prices. Use decentralized oracles (Chainlink) with multiple data sources. Add price deviation checks.</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>7. Denial of Service (DoS) via Gas Limits</h3>
+    <p><strong>What it is:</strong> Functions that loop over unbounded arrays can exceed the block gas limit, making them uncallable. Common in airdrop functions, reward distributions, or any pattern that iterates over all users. An attacker can also cause DoS by becoming a recipient that always reverts on receive.</p>
+    <p><strong>Fix:</strong> Pull-over-push pattern (users withdraw individually instead of batch send). Pagination for large datasets. Gas-limit-aware iteration with continuation patterns.</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>8. Signature Replay Attacks</h3>
+    <p><strong>What it is:</strong> A valid signature used on one chain or in one context is replayed on another chain or used again. Without chain ID, nonce, or contract-specific domain separators, signed messages are portable and reusable by attackers.</p>
+    <p><strong>Fix:</strong> EIP-712 typed structured data with domain separator (includes chain ID and contract address). Include nonces to prevent replay within the same contract. See ECRecover section for details.</p>
+  </div>
+
+  <div class="card card-accent">
+    <h3>9. Floating Pragma</h3>
+    <p><strong>What it is:</strong> Using <code>pragma solidity ^0.8.0;</code> instead of <code>pragma solidity 0.8.20;</code> means the contract can be compiled with any compatible compiler version. Different versions may have different behavior, optimizations, or bugs. Auditors can't verify which version was used.</p>
+    <p><strong>Fix:</strong> Lock the pragma to an exact version for deployed contracts. Floating pragmas are fine for libraries meant to be imported.</p>
+  </div>
+
+  <div class="card card-accent">
+    <h3>10. Improper Randomness</h3>
+    <p><strong>What it is:</strong> Using <code>block.timestamp</code>, <code>block.prevrandao</code>, or <code>blockhash</code> for randomness is predictable or manipulable by validators. Any "random" outcome based on block data can be gamed.</p>
+    <p><strong>Fix:</strong> Use Chainlink VRF (Verifiable Random Function) for provably fair randomness. Or commit-reveal schemes where the random seed is committed before it's known.</p>
+  </div>
+</div>
+
+<!-- FOOTGUNS: REENTRANCY DEEP DIVE -->
+<div id="crypto-reentrancy" class="section">
+  <h1>Reentrancy Deep Dive</h1>
+  <p class="subtitle">The most infamous smart contract vulnerability, explained at implementation level.</p>
+
+  <h2>The Vulnerable Pattern</h2>
+  <pre><code>// VULNERABLE - DO NOT USE
+contract VulnerableVault {
+    mapping(address => uint256) public balances;
+
+    function withdraw() external {
+        uint256 amount = balances[msg.sender];
+        require(amount > 0, "No balance");
+
+        // BUG: External call BEFORE state update
+        (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
+
+        // State update happens AFTER the external call
+        // If msg.sender is a contract, its receive() function
+        // can call withdraw() again before this line executes
+        balances[msg.sender] = 0;
+    }
+}</code></pre>
+
+  <h2>The Attack</h2>
+  <pre><code>contract Attacker {
+    VulnerableVault vault;
+
+    function attack() external payable {
+        vault.deposit{value: 1 ether}();
+        vault.withdraw();
+    }
+
+    // This function is called when the vault sends ETH
+    receive() external payable {
+        if (address(vault).balance >= 1 ether) {
+            vault.withdraw(); // Re-enter! Balance still shows 1 ETH
+        }
+    }
+}</code></pre>
+
+  <h2>The Fix: Checks-Effects-Interactions</h2>
+  <pre><code>// SAFE - Checks-Effects-Interactions pattern
+contract SafeVault {
+    mapping(address => uint256) public balances;
+
+    function withdraw() external {
+        uint256 amount = balances[msg.sender];   // CHECK
+        require(amount > 0, "No balance");
+
+        balances[msg.sender] = 0;               // EFFECT (state update FIRST)
+
+        (bool success, ) = msg.sender.call{value: amount}(""); // INTERACTION (external call LAST)
+        require(success, "Transfer failed");
+    }
+}</code></pre>
+
+  <div class="card card-green">
+    <h3>Additional Protection: ReentrancyGuard</h3>
+    <pre><code>import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
+contract DoubleProtectedVault is ReentrancyGuard {
+    function withdraw() external nonReentrant {
+        // Even if someone finds a way around CEI,
+        // the nonReentrant modifier prevents re-entry
+        // by using a boolean lock in storage
+    }
+}</code></pre>
+    <p><strong>How it works:</strong> Sets a storage variable to "locked" on entry, reverts if already locked, resets on exit. Costs ~2,600 extra gas per call (SSTORE to set + SSTORE to reset) but provides defense-in-depth.</p>
+  </div>
+
+  <div class="card card-teal">
+    <h3>Reentrancy Variants</h3>
+    <table>
+      <tr><th>Variant</th><th>Mechanism</th><th>Example</th></tr>
+      <tr><td><strong>Single-function</strong></td><td>Re-enter the same function</td><td>Classic withdraw() example above</td></tr>
+      <tr><td><strong>Cross-function</strong></td><td>Re-enter a different function that shares state</td><td>Call withdraw() during transfer() — both read the same balance mapping</td></tr>
+      <tr><td><strong>Cross-contract</strong></td><td>Re-enter via a different contract that shares state</td><td>Protocol with multiple contracts sharing a state contract</td></tr>
+      <tr><td><strong>Read-only</strong></td><td>Re-enter a view function during state mutation</td><td>Oracle reads a pool's reserves mid-swap, getting a stale/manipulated value</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- FOOTGUNS: ECRECOVER -->
+<div id="crypto-ecrecover" class="section">
+  <h1>ECRecover &amp; Cryptographic Signatures</h1>
+  <p class="subtitle">How Ethereum's signature scheme works, how contracts verify signatures, and the pitfalls that cause million-dollar exploits.</p>
+
+  <h2>What is ECDSA Signing?</h2>
+  <div class="card card-accent">
+    <p>Ethereum uses <strong>ECDSA (Elliptic Curve Digital Signature Algorithm)</strong> on the <strong>secp256k1</strong> curve (same as Bitcoin). When you sign a message or transaction:</p>
+    <ol>
+      <li><strong>Hash the message:</strong> <code>messageHash = keccak256(message)</code></li>
+      <li><strong>Sign with private key:</strong> The ECDSA algorithm produces a signature consisting of three values: <code>v</code> (recovery ID, 27 or 28), <code>r</code> (first 32 bytes of signature point), <code>s</code> (second 32 bytes of signature proof)</li>
+      <li><strong>Anyone can verify:</strong> Given the message hash + signature (v, r, s), anyone can recover the signer's public key (and thus address) without knowing the private key</li>
+    </ol>
+    <p>This is the foundation of all Ethereum authentication — every transaction is signed, and the network verifies the signature to determine the sender.</p>
+  </div>
+
+  <h2>How <code>ecrecover</code> Works On-Chain</h2>
+  <div class="card card-accent">
+    <p><code>ecrecover</code> is an EVM precompile (built-in function at address 0x01) that takes a message hash and signature, and returns the address that produced the signature. It costs only 3,000 gas.</p>
+    <pre><code>// Basic ecrecover usage
+address signer = ecrecover(messageHash, v, r, s);
+
+// Verify the signer is who we expect
+require(signer == expectedSigner, "Invalid signature");
+require(signer != address(0), "Invalid signature"); // CRITICAL: check for zero address</code></pre>
+  </div>
+
+  <h2>ECRecover Footguns</h2>
+
+  <div class="card card-red">
+    <h3>Footgun 1: Not Checking for address(0)</h3>
+    <p><strong>The bug:</strong> <code>ecrecover</code> returns <code>address(0)</code> for invalid signatures instead of reverting. If your contract doesn't check for this, an attacker can forge "valid" signatures for the zero address.</p>
+    <pre><code>// VULNERABLE
+address signer = ecrecover(hash, v, r, s);
+require(signer == authorizedSigner); // If authorizedSigner is unset (zero), this passes!
+
+// SAFE
+address signer = ecrecover(hash, v, r, s);
+require(signer != address(0), "Invalid signature");
+require(signer == authorizedSigner, "Unauthorized");</code></pre>
+    <p><strong>Best practice:</strong> Use OpenZeppelin's <code>ECDSA.recover()</code> which reverts on invalid signatures automatically.</p>
+  </div>
+
+  <div class="card card-red">
+    <h3>Footgun 2: Signature Malleability</h3>
+    <p><strong>The bug:</strong> For every valid ECDSA signature (v, r, s), there exists a second valid signature (v', r, s') for the same message. This means a single "use this signature once" check can be bypassed by flipping the signature to its malleable counterpart.</p>
+    <p><strong>Technical detail:</strong> If <code>s</code> is valid, then <code>secp256k1.n - s</code> is also valid (where n is the curve order). EIP-2 restricted <code>s</code> to the lower half of the curve, but ecrecover doesn't enforce this.</p>
+    <pre><code>// VULNERABLE - both s and n-s are valid
+mapping(bytes32 => bool) public usedSignatures;
+
+function doSomething(bytes32 hash, uint8 v, bytes32 r, bytes32 s) external {
+    bytes32 sigHash = keccak256(abi.encodePacked(v, r, s));
+    require(!usedSignatures[sigHash], "Already used");
+    usedSignatures[sigHash] = true;
+    // Attacker can replay with (v', r, n-s) — different sigHash!
+}
+
+// SAFE - normalize s to lower half
+// Or just use OpenZeppelin's ECDSA library which handles this</code></pre>
+  </div>
+
+  <div class="card card-red">
+    <h3>Footgun 3: Replay Attacks (Missing Domain Separation)</h3>
+    <p><strong>The bug:</strong> A signature valid on one chain can be replayed on another chain. A signature meant for one contract can be used on a different contract. Without context in the signed message, signatures are portable.</p>
+    <p><strong>Fix: EIP-712 Typed Structured Data</strong></p>
+    <pre><code>// EIP-712 domain separator includes:
+bytes32 DOMAIN_SEPARATOR = keccak256(abi.encode(
+    keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+    keccak256("MyProtocol"),        // Protocol name
+    keccak256("1"),                  // Version
+    block.chainid,                   // Chain ID (prevents cross-chain replay)
+    address(this)                    // Contract address (prevents cross-contract replay)
+));
+
+// The signed hash includes the domain separator
+bytes32 digest = keccak256(abi.encodePacked(
+    "\x19\x01",
+    DOMAIN_SEPARATOR,
+    structHash  // The actual data being signed
+));</code></pre>
+    <p><strong>Key elements that prevent replay:</strong></p>
+    <ul>
+      <li><strong>chainId:</strong> Prevents signatures from being used on forks or other chains</li>
+      <li><strong>verifyingContract:</strong> Prevents signatures from being used on different contracts</li>
+      <li><strong>nonce:</strong> Prevents the same signature from being used twice on the same contract</li>
+      <li><strong>deadline:</strong> Prevents signatures from being used after expiry</li>
+    </ul>
+  </div>
+
+  <div class="card card-accent">
+    <h3>Best Practice: Use OpenZeppelin's ECDSA + EIP-712</h3>
+    <pre><code>import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+
+contract SecureSignatureVerifier is EIP712 {
+    using ECDSA for bytes32;
+
+    constructor() EIP712("MyProtocol", "1") {}
+
+    function verify(
+        address signer,
+        uint256 amount,
+        uint256 nonce,
+        uint256 deadline,
+        bytes memory signature
+    ) external view returns (bool) {
+        require(block.timestamp <= deadline, "Expired");
+
+        bytes32 structHash = keccak256(abi.encode(
+            keccak256("Permit(address signer,uint256 amount,uint256 nonce,uint256 deadline)"),
+            signer, amount, nonce, deadline
+        ));
+
+        bytes32 digest = _hashTypedDataV4(structHash);
+        address recovered = ECDSA.recover(digest, signature);
+
+        return recovered == signer;
+    }
+}</code></pre>
+    <p>This handles: zero-address check, malleability normalization, domain separation, and proper hashing — all in one clean pattern.</p>
+  </div>
+
+  <h2>Where ECRecover Appears in the Wild</h2>
+  <table>
+    <tr><th>Use Case</th><th>How It Uses ECRecover</th><th>Example</th></tr>
+    <tr><td><strong>ERC-20 Permit (EIP-2612)</strong></td><td>Sign an approval off-chain, submit on-chain</td><td>Uniswap's "approve and swap in one tx"</td></tr>
+    <tr><td><strong>Meta-transactions (ERC-2771)</strong></td><td>User signs intent, relayer submits tx and pays gas</td><td>Gasless onboarding for new users</td></tr>
+    <tr><td><strong>ERC-4337 UserOperations</strong></td><td>User signs a UserOp, bundler submits to EntryPoint</td><td>Smart wallet operations</td></tr>
+    <tr><td><strong>Governance voting</strong></td><td>Off-chain vote signing, on-chain tallying</td><td>Snapshot + on-chain execution</td></tr>
+    <tr><td><strong>Order book DEXs</strong></td><td>Sign limit orders off-chain, execute on-chain</td><td>0x Protocol, CoW Protocol</td></tr>
+    <tr><td><strong>Multi-sig wallets</strong></td><td>Multiple signers approve a transaction off-chain</td><td>Safe (Gnosis Safe) requires N-of-M signatures</td></tr>
+  </table>
+</div>
+
+<!-- FOOTGUNS: ERC-4337 DEEP DIVE -->
+<div id="crypto-erc4337-deep" class="section">
+  <h1>ERC-4337: Account Abstraction Deep Dive</h1>
+  <p class="subtitle">The most significant change to Ethereum's account model since launch. Understand the architecture, components, and why it matters.</p>
+
+  <h2>The Problem ERC-4337 Solves</h2>
+  <div class="card card-accent">
+    <p>Ethereum has two types of accounts:</p>
+    <table>
+      <tr><th>Type</th><th>Controlled By</th><th>Can Execute Code?</th><th>Limitations</th></tr>
+      <tr><td><strong>EOA</strong> (Externally Owned Account)</td><td>Private key (ECDSA)</td><td>No</td><td>Single signature scheme, must hold ETH for gas, no custom validation logic, no batching, no recovery if key is lost</td></tr>
+      <tr><td><strong>Contract Account</strong></td><td>Code</td><td>Yes</td><td>Cannot initiate transactions — someone (an EOA) must call it</td></tr>
+    </table>
+    <p><strong>The fundamental limitation:</strong> Only EOAs can initiate transactions. This means every user needs a private key AND ETH for gas. This is a massive UX barrier for mainstream adoption. You can't use a smart contract wallet without an EOA to trigger it.</p>
+    <p><strong>ERC-4337 fixes this</strong> by creating an alternative transaction flow that lets smart contracts act as primary accounts — without changing the Ethereum protocol itself (no hard fork required).</p>
+  </div>
+
+  <h2>Architecture</h2>
+  <div class="card card-teal">
+    <h3>The ERC-4337 Transaction Flow</h3>
+    <pre><code>Traditional: User (EOA) → signs tx → submits to mempool → validator includes in block
+
+ERC-4337:   User → creates UserOperation (intent)
+              → signs with ANY scheme (ECDSA, passkey, multisig, social)
+              → submits to alt mempool (separate from regular mempool)
+              → Bundler picks up UserOps
+              → Bundler calls EntryPoint.handleOps() (single on-chain tx)
+              → EntryPoint calls each Smart Account's validateUserOp()
+              → If valid, EntryPoint executes the operation
+              → Paymaster (optional) sponsors the gas fee</code></pre>
+  </div>
+
+  <h2>Key Components</h2>
+
+  <div class="card card-accent">
+    <h3>1. UserOperation (UserOp)</h3>
+    <p>A pseudo-transaction object that represents the user's intent. It's NOT a real Ethereum transaction — it's a data structure that gets bundled into one.</p>
+    <table>
+      <tr><th>Field</th><th>Purpose</th></tr>
+      <tr><td><code>sender</code></td><td>The smart account address</td></tr>
+      <tr><td><code>nonce</code></td><td>Anti-replay (managed by EntryPoint, not the network)</td></tr>
+      <tr><td><code>callData</code></td><td>The actual operation to execute (encoded function call)</td></tr>
+      <tr><td><code>callGasLimit</code></td><td>Gas limit for the execution phase</td></tr>
+      <tr><td><code>verificationGasLimit</code></td><td>Gas limit for the validation phase</td></tr>
+      <tr><td><code>preVerificationGas</code></td><td>Gas for bundler overhead (calldata, etc.)</td></tr>
+      <tr><td><code>maxFeePerGas</code></td><td>EIP-1559 max fee</td></tr>
+      <tr><td><code>maxPriorityFeePerGas</code></td><td>EIP-1559 priority fee (tip)</td></tr>
+      <tr><td><code>paymasterAndData</code></td><td>Optional paymaster address + data for gas sponsorship</td></tr>
+      <tr><td><code>signature</code></td><td>Signature over the UserOp (can be ANY scheme — not limited to ECDSA)</td></tr>
+    </table>
+  </div>
+
+  <div class="card card-accent">
+    <h3>2. EntryPoint Contract</h3>
+    <p>A singleton contract deployed at a canonical address on every EVM chain. It's the "gateway" for all ERC-4337 operations. Think of it as the operating system kernel for smart accounts.</p>
+    <p><strong>Key functions:</strong></p>
+    <ul>
+      <li><code>handleOps(UserOperation[] ops)</code> — validates and executes a batch of UserOps</li>
+      <li><code>handleAggregatedOps()</code> — handles UserOps with aggregated signatures (more efficient)</li>
+      <li><code>depositTo(address account)</code> — deposit ETH for gas prepayment</li>
+    </ul>
+    <p><strong>Execution flow inside handleOps:</strong></p>
+    <ol>
+      <li><strong>Validation loop:</strong> For each UserOp, call <code>account.validateUserOp()</code>. If using a paymaster, call <code>paymaster.validatePaymasterUserOp()</code>. All validations happen first — if ANY fails, the entire bundle reverts.</li>
+      <li><strong>Execution loop:</strong> For each validated UserOp, call the account with <code>callData</code>. Execution failures are isolated — one failed op doesn't revert others.</li>
+      <li><strong>Compensation:</strong> Refund unused gas to the account or paymaster.</li>
+    </ol>
+  </div>
+
+  <div class="card card-accent">
+    <h3>3. Smart Account (Smart Contract Wallet)</h3>
+    <p>The user's wallet, implemented as a smart contract. Must implement <code>IAccount</code>:</p>
+    <pre><code>interface IAccount {
+    function validateUserOp(
+        PackedUserOperation calldata userOp,
+        bytes32 userOpHash,
+        uint256 missingAccountFunds
+    ) external returns (uint256 validationData);
+}</code></pre>
+    <p><strong>This is where the magic happens.</strong> The <code>validateUserOp</code> function can implement ANY validation logic:</p>
+    <ul>
+      <li><strong>ECDSA:</strong> Traditional private key signing (same as EOA, but in a contract)</li>
+      <li><strong>Passkeys/WebAuthn:</strong> Sign with Face ID, fingerprint, or hardware security key (secp256r1 curve via EIP-7212 precompile)</li>
+      <li><strong>Multisig:</strong> Require N-of-M signatures from a set of guardians</li>
+      <li><strong>Social recovery:</strong> Guardians can replace the signing key if lost</li>
+      <li><strong>Session keys:</strong> Time-limited, permission-scoped keys for specific dApps (e.g., "this key can only interact with Uniswap, max $100/day, expires in 24 hours")</li>
+      <li><strong>Spending limits:</strong> Daily/weekly/monthly withdrawal caps enforced at the account level</li>
+    </ul>
+  </div>
+
+  <div class="card card-accent">
+    <h3>4. Bundler</h3>
+    <p>An off-chain service that collects UserOps from the alt mempool, bundles them into a single on-chain transaction, and submits it to the EntryPoint. Bundlers are analogous to block builders in the regular transaction flow.</p>
+    <p><strong>Bundler responsibilities:</strong></p>
+    <ul>
+      <li>Simulate UserOps locally before submission (using <code>eth_estimateUserOperationGas</code>)</li>
+      <li>Reject invalid or unprofitable UserOps</li>
+      <li>Prevent DoS attacks (validation must not access forbidden opcodes or storage)</li>
+      <li>Maximize profit by packing gas-efficient bundles</li>
+    </ul>
+    <p><strong>Major bundler implementations:</strong> Stackup, Alchemy's Rundler, Biconomy, Pimlico, Etherspot.</p>
+  </div>
+
+  <div class="card card-green">
+    <h3>5. Paymaster</h3>
+    <p>An optional contract that sponsors gas fees on behalf of users. This is what enables <strong>gasless transactions</strong> — the user never needs to hold ETH.</p>
+    <p><strong>Paymaster types:</strong></p>
+    <table>
+      <tr><th>Type</th><th>How It Works</th><th>Use Case</th></tr>
+      <tr><td><strong>Verifying Paymaster</strong></td><td>Checks an off-chain signature proving the user is authorized for sponsorship</td><td>dApp sponsors gas for its own users</td></tr>
+      <tr><td><strong>ERC-20 Paymaster</strong></td><td>Accepts ERC-20 tokens (USDC, DAI) as gas payment, converts to ETH internally</td><td>Users pay gas in stablecoins</td></tr>
+      <tr><td><strong>Deposit Paymaster</strong></td><td>Users pre-deposit funds, paymaster draws from deposit</td><td>Subscription or prepaid gas models</td></tr>
+    </table>
+    <p><strong>Coinbase connection:</strong> The Paymaster method category in Coinbase Node's API directly supports ERC-4337 gas sponsorship — this is the infrastructure layer that enables gasless onboarding for dApps built on Base.</p>
+  </div>
+
+  <h2>Why ERC-4337 Matters for Hardhat/EDR</h2>
+  <div class="card card-purple">
+    <h3>Testing ERC-4337 is Complex</h3>
+    <ul>
+      <li><strong>EntryPoint simulation:</strong> EDR needs to simulate the EntryPoint contract accurately, including its two-phase (validation + execution) flow</li>
+      <li><strong>Bundler simulation:</strong> Testing requires either a real bundler or a simulated one — Hardhat could provide a built-in bundler for local testing</li>
+      <li><strong>Gas estimation:</strong> ERC-4337 gas estimation is different from regular transactions (three gas limits instead of one). EDR needs to handle <code>eth_estimateUserOperationGas</code></li>
+      <li><strong>Paymaster testing:</strong> Developers need to test paymaster validation logic, deposit management, and gas sponsorship flows</li>
+      <li><strong>Signature scheme testing:</strong> With custom validation logic, developers need to test various signing schemes (ECDSA, passkeys, multisig)</li>
+    </ul>
+    <p><strong>Product opportunity:</strong> A Hardhat plugin or EDR-native feature that provides a built-in bundler + EntryPoint for local ERC-4337 development would be extremely valuable. Currently, developers have to run a separate bundler alongside their Hardhat node.</p>
+  </div>
+
+  <h2>ERC-4337 Ecosystem Map</h2>
+  <table>
+    <tr><th>Layer</th><th>Projects</th><th>Role</th></tr>
+    <tr><td><strong>Smart Accounts</strong></td><td>Safe, Kernel (ZeroDev), Biconomy Nexus, SimpleAccount (reference)</td><td>User-facing wallet contracts</td></tr>
+    <tr><td><strong>Bundlers</strong></td><td>Stackup, Rundler (Alchemy), Pimlico, Etherspot</td><td>Bundle and submit UserOps</td></tr>
+    <tr><td><strong>Paymasters</strong></td><td>Pimlico, Alchemy, Biconomy, Coinbase (via CDP)</td><td>Sponsor gas fees</td></tr>
+    <tr><td><strong>SDKs</strong></td><td>Permissionless.js, ZeroDev SDK, Alchemy AA SDK</td><td>Developer-facing libraries</td></tr>
+    <tr><td><strong>Infrastructure</strong></td><td>Alchemy, Pimlico, Stackup, Biconomy</td><td>Hosted bundler + paymaster services</td></tr>
+  </table>
+</div>
+
+<!-- FOOTGUNS: FRONT-RUNNING -->
+<div id="crypto-frontrunning" class="section">
+  <h1>Front-Running &amp; MEV</h1>
+  <p class="subtitle">How transaction ordering creates exploitable value, and what developers can do about it.</p>
+
+  <h2>What is MEV?</h2>
+  <div class="card card-accent">
+    <p><strong>Maximal Extractable Value (MEV)</strong> is the profit that can be extracted by reordering, inserting, or censoring transactions within a block. It exists because pending transactions are visible in the mempool before they're included in a block.</p>
+    <p><strong>Who extracts MEV:</strong> Searchers (specialized bots) identify MEV opportunities → submit bundles to block builders → block builders create MEV-optimized blocks → validators/proposers include them.</p>
+  </div>
+
+  <h2>Common MEV Strategies</h2>
+  <table>
+    <tr><th>Strategy</th><th>Mechanism</th><th>Victim Impact</th><th>Example</th></tr>
+    <tr><td><strong>Sandwich Attack</strong></td><td>Front-run + back-run a swap: buy before victim (raise price), victim buys at inflated price, sell after (pocket difference)</td><td>Victim pays more for their swap (worse slippage)</td><td>User swaps 100 ETH for USDC on Uniswap. Searcher buys before, sells after, extracting ~$500.</td></tr>
+    <tr><td><strong>Arbitrage</strong></td><td>Exploit price differences between DEXs. Buy low on one, sell high on another, atomically.</td><td>None (beneficial — equalizes prices)</td><td>ETH is $3000 on Uniswap but $3010 on SushiSwap. Searcher buys on Uni, sells on Sushi.</td></tr>
+    <tr><td><strong>Liquidation</strong></td><td>Monitor lending protocols for undercollateralized positions, liquidate them for bonus</td><td>Borrower loses collateral (but they were undercollateralized)</td><td>Aave borrower's collateral drops below threshold. Searcher liquidates and earns 5-10% bonus.</td></tr>
+    <tr><td><strong>NFT Sniping</strong></td><td>Front-run an NFT purchase at below-floor price</td><td>Original buyer loses the deal</td><td>Rare NFT listed at floor price. Searcher's tx lands first.</td></tr>
+    <tr><td><strong>JIT Liquidity</strong></td><td>Add liquidity just before a large swap, earn fees, remove immediately after</td><td>Existing LPs earn less fees</td><td>Searcher provides $1M liquidity for one block to capture fees from a $10M swap.</td></tr>
+  </table>
+
+  <h2>Defenses</h2>
+  <div class="card card-green">
+    <table>
+      <tr><th>Defense</th><th>How It Works</th><th>Trade-off</th></tr>
+      <tr><td><strong>Flashbots Protect</strong></td><td>Submit tx to private mempool (not visible to searchers)</td><td>Depends on Flashbots infrastructure; slight latency increase</td></tr>
+      <tr><td><strong>Slippage limits</strong></td><td>Revert if price moves more than X% during execution</td><td>May cause tx to fail in volatile markets</td></tr>
+      <tr><td><strong>Commit-reveal</strong></td><td>Commit to action in tx 1, reveal details in tx 2</td><td>Requires two transactions (more gas, worse UX)</td></tr>
+      <tr><td><strong>Batch auctions</strong></td><td>Batch all trades in a time window, execute at uniform price</td><td>No instant execution; complexity</td></tr>
+      <tr><td><strong>Private order flow</strong></td><td>Route orders through private channels (CoW Protocol)</td><td>Centralization risk; trust in the order flow handler</td></tr>
+    </table>
+  </div>
+
+  <div class="card card-teal">
+    <h3>Hardhat/EDR Relevance</h3>
+    <p>Testing MEV-sensitive contracts in Hardhat requires:</p>
+    <ul>
+      <li><strong>Transaction ordering control:</strong> EDR allows precise control over tx ordering within a block — essential for testing sandwich resistance</li>
+      <li><strong>Fork mode + impersonation:</strong> Simulate "what if a whale front-runs this transaction" by forking mainnet and impersonating accounts</li>
+      <li><strong>Gas price manipulation:</strong> Test how contracts behave when front-run with higher gas prices</li>
+      <li><strong>Slippage testing:</strong> Verify that slippage limits work correctly under adversarial conditions</li>
+    </ul>
+  </div>
+</div>
+
+<!-- FOOTGUNS: UPGRADE BUGS -->
+<div id="crypto-upgrade-bugs" class="section">
+  <h1>Upgrade &amp; Storage Bugs</h1>
+  <p class="subtitle">The most subtle and dangerous class of smart contract bugs — they only manifest during upgrades, not in initial deployment.</p>
+
+  <h2>Storage Layout Collisions</h2>
+  <div class="card card-red">
+    <h3>The Problem</h3>
+    <p>In upgradeable contracts (proxy pattern), the proxy stores state and the implementation stores logic. State variables are assigned sequential storage slots. If you add, remove, or reorder state variables in a new implementation, the storage layout changes — and the proxy's existing data gets misinterpreted.</p>
+    <pre><code>// Implementation V1
+contract VaultV1 {
+    address public owner;     // slot 0
+    uint256 public balance;   // slot 1
+}
+
+// Implementation V2 — DANGEROUS: inserted variable before balance
+contract VaultV2 {
+    address public owner;     // slot 0
+    address public admin;     // slot 1 ← NEW! Now reads old balance as an address
+    uint256 public balance;   // slot 2 ← Reads slot 2 which is empty (zero)
+}
+
+// V2 thinks balance is 0 because it's reading the wrong slot!
+// And admin = some garbage address interpreted from the old balance uint256</code></pre>
+    <p><strong>Fix:</strong> Only append new variables at the end. Never reorder or remove. Use OpenZeppelin's storage gap pattern (<code>uint256[50] private __gap;</code>) to reserve slots. Use Hardhat's <code>@openzeppelin/hardhat-upgrades</code> plugin which validates storage layout compatibility automatically.</p>
+  </div>
+
+  <div class="card card-red">
+    <h3>Uninitialized Implementation Contracts</h3>
+    <p><strong>The bug:</strong> Implementation contracts behind proxies should never be used directly. But if left uninitialized, an attacker can call <code>initialize()</code> on the implementation contract itself, become the owner, and then <code>selfdestruct</code> it — bricking all proxies that point to it.</p>
+    <p><strong>Fix:</strong> Call <code>_disableInitializers()</code> in the implementation constructor (OpenZeppelin v4.7+). This marks the implementation as initialized so no one can call <code>initialize()</code> on it directly.</p>
+    <pre><code>constructor() {
+    _disableInitializers(); // Prevents direct initialization of implementation
+}</code></pre>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Function Selector Clashes (Transparent Proxy)</h3>
+    <p><strong>The bug:</strong> If the implementation contract has a function with the same selector as a proxy admin function, calls get routed incorrectly. The proxy might execute its own admin logic instead of delegating to the implementation.</p>
+    <p><strong>Fix:</strong> Transparent proxy pattern routes admin calls to proxy and all other calls to implementation (based on msg.sender). UUPS avoids this entirely by putting upgrade logic in the implementation.</p>
+  </div>
+
+  <div class="card card-green">
+    <h3>Hardhat's Role in Upgrade Safety</h3>
+    <p>The <code>@openzeppelin/hardhat-upgrades</code> plugin provides:</p>
+    <ul>
+      <li><strong>Storage layout validation:</strong> Compares V1 and V2 layouts, rejects incompatible changes</li>
+      <li><strong>Upgrade safety checks:</strong> Verifies constructors, initializers, and selfdestruct usage</li>
+      <li><strong>Deployment management:</strong> Tracks deployed proxies and implementations</li>
+    </ul>
+    <p><strong>Product opportunity:</strong> EDR + Slang could provide real-time storage layout visualization during development — show developers exactly which slot each variable occupies, and highlight conflicts before deployment.</p>
+  </div>
+</div>
+
+<!-- FOOTGUNS: TROUBLESHOOTING -->
+<div id="crypto-troubleshooting" class="section">
+  <h1>Smart Contract Troubleshooting Guide</h1>
+  <p class="subtitle">Common errors, what they mean, and how to fix them — the kind of reference that saves 30 minutes of debugging.</p>
+
+  <h2>Compilation Errors</h2>
+  <table>
+    <tr><th>Error</th><th>Cause</th><th>Fix</th></tr>
+    <tr><td><code>DeclarationError: Identifier already declared</code></td><td>Variable/function name conflict, often from multiple inheritance</td><td>Rename the conflicting identifier or use explicit override</td></tr>
+    <tr><td><code>TypeError: Member "transfer" not found</code></td><td>Calling .transfer() on a non-payable address</td><td>Cast to <code>payable(address)</code> first, or use <code>.call{value: amount}("")</code></td></tr>
+    <tr><td><code>Stack too deep</code></td><td>Too many local variables (EVM limit: 16 stack slots)</td><td>Use structs to group variables, extract helper functions, use <code>{ }</code> blocks to scope variables</td></tr>
+    <tr><td><code>Contract code size exceeds 24576 bytes</code></td><td>Contract too large for deployment (EIP-170 limit)</td><td>Split into multiple contracts, use libraries, enable optimizer with higher runs</td></tr>
+    <tr><td><code>ParserError: Expected ';'</code></td><td>Syntax error, often from mixing Solidity versions</td><td>Check pragma version matches syntax features used</td></tr>
+  </table>
+
+  <h2>Runtime Errors</h2>
+  <table>
+    <tr><th>Error</th><th>Cause</th><th>Diagnosis</th></tr>
+    <tr><td><code>execution reverted</code> (no reason)</td><td>A <code>require</code> failed without a message, or a low-level call failed</td><td>Use Hardhat's <code>--verbose</code> flag or <code>edr_trace</code> to get the exact revert location. Add reason strings to requires.</td></tr>
+    <tr><td><code>execution reverted: "reason string"</code></td><td>A <code>require</code> or <code>revert</code> with a message</td><td>Read the reason string. Check the condition that triggered it.</td></tr>
+    <tr><td><code>out of gas</code></td><td>Gas limit too low for the operation</td><td>Increase gas limit. Check for unbounded loops. Use <code>hardhat_test</code> gas reports to identify expensive functions.</td></tr>
+    <tr><td><code>invalid opcode</code></td><td>Usually an <code>assert()</code> failure or division by zero</td><td>Find the assert/division. Check inputs. This is often an invariant violation — the contract is in an unexpected state.</td></tr>
+    <tr><td><code>nonce too low</code></td><td>Transaction nonce doesn't match expected sequence</td><td>Reset nonce in Hardhat: <code>hardhat_setNonce</code>. In production: wait for pending txs or use correct nonce.</td></tr>
+    <tr><td><code>insufficient funds for transfer</code></td><td>Account doesn't have enough ETH/tokens</td><td>Check balance. In Hardhat: fund test accounts with <code>hardhat_setBalance</code>.</td></tr>
+  </table>
+
+  <h2>Testing Gotchas in Hardhat</h2>
+  <div class="card card-orange">
+    <table>
+      <tr><th>Gotcha</th><th>What Happens</th><th>Fix</th></tr>
+      <tr><td><strong>Timestamp manipulation</strong></td><td><code>block.timestamp</code> doesn't advance automatically between calls in Hardhat</td><td>Use <code>await time.increase(seconds)</code> from Hardhat helpers or <code>evm_increaseTime</code> + <code>evm_mine</code></td></tr>
+      <tr><td><strong>Snapshot/revert confusion</strong></td><td>Snapshots are consumed on revert — can only revert to a snapshot once</td><td>Take a new snapshot after each revert if you need to revert multiple times</td></tr>
+      <tr><td><strong>Fork mode stale cache</strong></td><td>Forked state is cached — changes on mainnet after fork point aren't reflected</td><td>Use <code>hardhat_reset</code> with a new block number to get fresh state</td></tr>
+      <tr><td><strong>Gas estimation differences</strong></td><td>Hardhat's gas estimation may differ slightly from mainnet</td><td>Use <code>gasLimit</code> overrides in tests. For precise gas testing, use fork mode against a real node.</td></tr>
+      <tr><td><strong>Event testing order</strong></td><td>Events are emitted in execution order, not declaration order</td><td>Use <code>expect(tx).to.emit(contract, "Event").withArgs(...)</code> and test each event individually</td></tr>
+      <tr><td><strong>BigInt/BigNumber confusion</strong></td><td>ethers.js v6 uses native BigInt; v5 used BigNumber. Mixing causes type errors.</td><td>Hardhat 3 uses ethers v6. Use <code>n</code> suffix for BigInt literals: <code>1000n</code></td></tr>
+    </table>
+  </div>
+
+  <h2>Debugging Workflow with Hardhat</h2>
+  <div class="card card-green">
+    <h3>Step-by-Step Debugging Process</h3>
+    <ol>
+      <li><strong>Reproduce:</strong> Write a failing test that triggers the bug reliably</li>
+      <li><strong>Read the error:</strong> Hardhat's Solidity stack traces show the exact line. Custom errors (0.8.4+) are cheaper and more descriptive than string reverts.</li>
+      <li><strong>Add console.log:</strong> <code>import "hardhat/console.sol";</code> then <code>console.log("value:", myVar);</code> inside Solidity. Works in Hardhat network only.</li>
+      <li><strong>Trace the transaction:</strong> Use <code>npx hardhat test --verbose</code> for detailed execution traces showing every internal call, storage read/write, and event emission.</li>
+      <li><strong>Check storage:</strong> Use <code>ethers.provider.getStorage(address, slot)</code> to inspect raw storage values.</li>
+      <li><strong>Fork and compare:</strong> Fork mainnet at a known-good block, run the same operation, compare behavior to your local simulation.</li>
+      <li><strong>Gas profiling:</strong> Use <code>hardhat-gas-reporter</code> plugin to identify which functions consume the most gas and where optimization efforts should focus.</li>
+    </ol>
+  </div>
 </div>
 
 </div><!-- /main-content -->
