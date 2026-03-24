@@ -39,6 +39,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
+    overflow-x: auto;
   }
 
   .tab-btn {
@@ -438,6 +439,36 @@
     .main-content { padding: 20px; }
     .quick-ref { flex-direction: column; }
   }
+
+  /* === INLINE GLOSSARY TOOLTIPS === */
+  .term { border-bottom: 1px dotted var(--accent); cursor: help; position: relative; display: inline; }
+  .term .tip { display: none; position: absolute; bottom: 100%; left: 0; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 12px 16px; font-size: 13px; line-height: 1.5; width: 350px; z-index: 200; color: var(--text); font-weight: normal; font-style: normal; box-shadow: 0 4px 12px rgba(0,0,0,0.4); pointer-events: none; }
+  .term:hover .tip { display: block; }
+
+  .tab-btn[data-tab="crypto"].active { color: var(--accent-green); border-bottom-color: var(--accent-green); }
+  .tab-btn[data-tab="ci"].active { color: var(--accent-orange); border-bottom-color: var(--accent-orange); }
+
+  /* === CALCULATOR STYLES === */
+  .calc-container { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin: 16px 0; }
+  .calc-container h3 { margin-top: 0; }
+  .calc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .calc-row label { min-width: 200px; font-size: 14px; color: var(--text-muted); }
+  .calc-row input[type="number"], .calc-row select { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 14px; width: 160px; outline: none; }
+  .calc-row input[type="number"]:focus, .calc-row select:focus { border-color: var(--accent); }
+  .calc-result { background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.2); border-radius: 6px; padding: 16px 20px; margin-top: 16px; font-size: 14px; }
+  .calc-result .result-line { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .calc-result .result-line:last-child { border-bottom: none; }
+  .calc-result .result-label { color: var(--text-muted); }
+  .calc-result .result-value { font-weight: 600; color: var(--accent); }
+
+  .flow-diagram { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 16px 0; overflow-x: auto; }
+  .flow-step { background: var(--surface-2); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .flow-arrow { color: var(--accent); font-size: 18px; flex-shrink: 0; }
+
+  @media (max-width: 768px) {
+    .calc-row { flex-direction: column; align-items: flex-start; }
+    .calc-row input[type="number"], .calc-row select { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -449,6 +480,8 @@
   <button class="tab-btn" data-tab="roadmap" onclick="switchTab('roadmap')">AI + Hardhat/EDR Roadmap</button>
   <button class="tab-btn" data-tab="stories" onclick="switchTab('stories')">Story Bridges</button>
   <button class="tab-btn" data-tab="closing" onclick="switchTab('closing')">Closing & Qs</button>
+  <button class="tab-btn" data-tab="crypto" onclick="switchTab('crypto')">Crypto Primers</button>
+  <button class="tab-btn" data-tab="ci" onclick="switchTab('ci')">CI & Scaling</button>
 </div>
 
 <!-- ================================================================== -->
@@ -622,19 +655,19 @@
   <h2>Likely Scenario Themes</h2>
   <div class="card card-accent">
     <h3>Migration</h3>
-    <p>Hardhat 2→3 migration: what to prioritize, plugin ecosystem breakage, how to sequence the rollout, compatibility layers.</p>
+    <p>The Hardhat 2 to Hardhat 3 migration is one of the most consequential transitions in Ethereum developer tooling. Hardhat 3 is a ground-up rewrite featuring a Rust-powered simulation engine (EDR), an ESM-first module system, native Solidity tests, and a new plugin architecture. The interview may ask you to prioritize what to ship first, how to handle plugin ecosystem breakage, how to sequence the rollout across different user segments, and whether to invest in compatibility layers or codemods. The core tension is between moving the ecosystem forward and protecting existing users who depend on HH2 stability.</p>
   </div>
   <div class="card card-green">
     <h3>API Lifecycle</h3>
-    <p>EDR moving from internal to external API: what to stabilize first, versioning, deprecation policy, documentation.</p>
+    <p>EDR is currently an internal component consumed only by Hardhat itself, but the roadmap envisions it as a standalone, externally-consumable library. The interview may present a scenario where you need to decide what parts of EDR's API to stabilize first, how to version it using semver, what deprecation policies to enforce, and how to write documentation that serves both internal consumers and external tool builders. The key challenge is that stabilizing an API too early creates a maintenance prison while stabilizing too late means external adopters cannot trust the surface.</p>
   </div>
   <div class="card card-orange">
     <h3>L2 Simulation Scope</h3>
-    <p>Which L2 networks to simulate, when, how. OP Stack vs Arbitrum vs zkSync. Plugin surface vs core.</p>
+    <p>As Ethereum activity shifts to Layer 2 networks, developers need their local development environment to simulate L2-specific behavior. The interview may ask you to decide which L2 networks to simulate (OP Stack vs Arbitrum vs zkSync), whether to handle this in EDR core or via plugins, how to validate simulation accuracy, and how to prioritize breadth versus depth. Each L2 has unique gas models, custom opcodes, and different precompiles, so this is not simply "run the EVM."</p>
   </div>
   <div class="card card-purple">
     <h3>Debugging / DX Quality</h3>
-    <p>Stack traces, error messages, Solidity test output as product surface. How to prioritize DX improvements.</p>
+    <p>Developer experience quality is Hardhat's primary competitive moat. Stack traces, error messages, Solidity test output, compilation diagnostics, and gas reports are all product surfaces that directly impact whether a developer stays with Hardhat or switches to Foundry. The interview may ask how to audit and rewrite the most common error messages, how to integrate EDR with Slang for Solidity-native stack traces, and whether to invest in structured machine-readable output for IDE integration.</p>
   </div>
 
   <h2>User Segments (Hardhat/EDR)</h2>
@@ -751,10 +784,10 @@
 
   <table>
     <tr><th>Constraint</th><th>Impact</th><th>How to Reference</th></tr>
-    <tr><td>EDR is Rust; Hardhat is JS/TS</td><td>FFI boundary limits what can change quickly</td><td>"There's a language boundary here — changes in EDR need to be surfaced through the Rust-JS bridge"</td></tr>
-    <tr><td>WASM portability goal</td><td>EDR needs to run in browsers (Remix, etc.)</td><td>"We need to keep the WASM target in mind — heavy native dependencies won't port"</td></tr>
+    <tr><td>EDR is Rust; Hardhat is JS/TS</td><td><span class="term">FFI boundary<span class="tip">Foreign Function Interface - the bridge between two programming languages (here, Rust and JavaScript/TypeScript). EDR is written in Rust but consumed from Hardhat's JavaScript runtime via N-API bindings. Changes in EDR must cross this boundary, which adds complexity and latency to API changes.</span></span> limits what can change quickly</td><td>"There's a language boundary here — changes in EDR need to be surfaced through the Rust-JS bridge via <span class="term">N-API bindings<span class="tip">Node-API - a stable C ABI for building Node.js native addons. EDR uses N-API to expose Rust functions to JavaScript.</span></span>"</td></tr>
+    <tr><td><span class="term">WASM portability<span class="tip">WebAssembly - a binary instruction format that runs in browsers and other sandboxed environments. If EDR compiles to WASM, it can run inside web-based tools like Remix IDE without requiring a local install.</span></span> goal</td><td>EDR needs to run in browsers (Remix, etc.)</td><td>"We need to keep the WASM target in mind — heavy native dependencies won't port"</td></tr>
     <tr><td>Simulated vs forked networks</td><td>Different code paths, different accuracy guarantees</td><td>"Simulation and forking have different fidelity guarantees — we need to be clear about which we're improving"</td></tr>
-    <tr><td>L2 EVM differences</td><td>Each L2 has gas, opcode, and precompile differences</td><td>"L2 simulation isn't just 'run the EVM' — each chain has meaningful differences in gas, precompiles, and state"</td></tr>
+    <tr><td>L2 EVM differences</td><td>Each L2 has gas, opcode, and precompile differences in the <span class="term">EVM<span class="tip">Ethereum Virtual Machine - the runtime environment for executing smart contract bytecode. Every Ethereum node runs an EVM. EDR simulates an EVM locally.</span></span></td><td>"L2 simulation isn't just 'run the EVM' — each chain has meaningful differences in gas, precompiles, and state"</td></tr>
     <tr><td>Plugin ecosystem</td><td>~100s of community plugins depend on Hardhat APIs</td><td>"Any API change has a blast radius across the plugin ecosystem"</td></tr>
   </table>
 </div>
@@ -766,8 +799,8 @@
 
   <table>
     <tr><th>Constraint</th><th>Implication</th></tr>
-    <tr><td>Small team (~20-30 people total at Nomic)</td><td>Can't do everything. Scope is life or death.</td></tr>
-    <tr><td>Non-profit, no revenue pressure</td><td>Impact-driven, but also means no sales team to drive prioritization signals</td></tr>
+    <tr><td>Small team (~20-30 people total at Nomic)</td><td>Can't do everything. Scope is life or death. With roughly 2-3 engineers directly on Hardhat/EDR at any given time, every feature commitment displaces something else. This makes prioritization the single most important PM skill.</td></tr>
+    <tr><td>Non-profit, no revenue pressure</td><td>Impact-driven, but also means no sales team to drive prioritization signals. You need to actively seek out signal through GitHub issues, Discord conversations, and direct outreach to protocol teams.</td></tr>
     <tr><td>Remote-first, async culture</td><td>Decisions need to be written down and clear. Can't resolve ambiguity in hallway conversations</td></tr>
     <tr><td>Nomic maintains Hardhat, EDR, Ignition, Slang</td><td>PM must prioritize across multiple products, not just Hardhat</td></tr>
     <tr><td>Swiss foundation structure</td><td>Mission-driven governance. Long-term thinking over quarters.</td></tr>
@@ -881,11 +914,11 @@
     <h3>Before recommending, ask: "Can we undo this?"</h3>
     <table>
       <tr><th>Decision Type</th><th>Reversibility</th><th>Approach</th></tr>
-      <tr><td>Adding a new API method</td><td>Hard to remove (semver)</td><td>Start as experimental/unstable, promote later</td></tr>
+      <tr><td>Adding a new API method</td><td>Hard to remove (<span class="term">semver<span class="tip">Semantic Versioning (MAJOR.MINOR.PATCH). Breaking changes require a major version bump. This matters enormously for developer tools because plugin authors depend on stable APIs.</span></span>)</td><td>Start as experimental/unstable, promote later</td></tr>
       <tr><td>Deprecating an API</td><td>Irreversible (breaks trust if reversed)</td><td>Long deprecation cycle, migration guide first</td></tr>
       <tr><td>Adding L2 support</td><td>Moderate (can be behind flag)</td><td>Feature flag or plugin first</td></tr>
       <tr><td>Changing error format</td><td>Easy (output only)</td><td>Ship it, iterate based on feedback</td></tr>
-      <tr><td>Changing config schema</td><td>Hard (existing projects break)</td><td>Codemods + compat layer + migration guide</td></tr>
+      <tr><td>Changing config schema</td><td>Hard (existing projects break)</td><td><span class="term">Codemods<span class="tip">Automated code transformation scripts that programmatically modify source code. Used for large-scale migrations (e.g., updating imports, config formats).</span></span> + compat layer + migration guide</td></tr>
     </table>
   </div>
 
@@ -1049,7 +1082,7 @@
 
   <h2>Key Facts</h2>
   <ul>
-    <li>HH3 is a complete overhaul: Rust-powered (EDR), ESM-first, Solidity tests, new plugin system</li>
+    <li>HH3 is a complete overhaul: Rust-powered (EDR), <span class="term">ESM-first<span class="tip">ECMAScript Modules - the modern JavaScript module system using import/export instead of CommonJS require(). ESM-first means the project is designed primarily for ESM, with CommonJS support as secondary. This matters because the entire Node.js ecosystem is migrating from CommonJS to ESM, and Hardhat 3 choosing ESM-first means plugins must also migrate.</span></span>, Solidity tests, new plugin system</li>
     <li>HH2 has massive install base — can't force-migrate</li>
     <li>Plugin authors are the critical path — their migration enables user migration</li>
   </ul>
@@ -1107,7 +1140,7 @@
     <li>EDR is a Rust library powering Hardhat's simulated networks</li>
     <li>Currently consumed only from Hardhat (internal API)</li>
     <li>Roadmap includes WASM portability (browsers, Remix integration)</li>
-    <li>Slang (compiler APIs) could integrate with EDR for runtime + code understanding</li>
+    <li><span class="term">Slang<span class="tip">Nomic Foundation's compiler API toolkit that produces Concrete Syntax Trees (CSTs) for Solidity, enabling precise code analysis, transformation, and source mapping.</span></span> (compiler APIs) could integrate with EDR for runtime + code understanding</li>
   </ul>
 
   <h2>Your Answer Shape</h2>
@@ -1277,7 +1310,7 @@
   <div class="collapse-body open">
     <ul>
       <li>Coinbase expanding into developer platform. Node was 1 of 3 org pillars.</li>
-      <li>No self-serve Ethereum RPC — internal teams solving same problem independently.</li>
+      <li>No self-serve Ethereum <span class="term">RPC<span class="tip">Remote Procedure Call - a protocol allowing a program to execute a function on a remote server. In Ethereum, RPC nodes serve blockchain data to developers and applications.</span></span> — internal teams solving same problem independently.</li>
       <li>External devs had to run own nodes or use Alchemy/Infura.</li>
       <li>0→1: product didn't exist.</li>
     </ul>
@@ -1300,7 +1333,7 @@
   </div>
   <div class="collapse-body">
     <ul>
-      <li>Start narrow: Ethereum-focused, full JSON-RPC compliance (zero migration friction).</li>
+      <li>Start narrow: Ethereum-focused, full <span class="term">JSON-RPC<span class="tip">A stateless, lightweight remote procedure call protocol using JSON. Ethereum nodes expose a JSON-RPC API (methods like eth_call, eth_getBalance, eth_sendTransaction) that all developer tools use.</span></span> compliance (zero migration friction).</li>
       <li>Three method categories: Core EVM, Paymaster, Wallet History.</li>
       <li>Generous free tier: 10M billing units/month, $0.50/M after.</li>
       <li>~50 req/sec rate limit. ethers.js / viem compatible.</li>
@@ -1328,7 +1361,7 @@
   <div class="collapse-body">
     <ul>
       <li>Sole PM/TPM for Solo — official CLI for deploying Hiero (Hashgraph) test networks.</li>
-      <li>Open-source, K8s-native, Helm-orchestrated. Full stack: consensus nodes, mirror node, JSON-RPC relay.</li>
+      <li>Open-source, K8s-native, <span class="term">Helm<span class="tip">Package manager for Kubernetes. A Helm chart is a collection of YAML templates that define a set of Kubernetes resources. Deploying a Helm chart creates pods, services, volumes, etc.</span></span>-orchestrated. Full stack: consensus nodes, mirror node, JSON-RPC relay.</li>
       <li>5 personas: Hardhat testers, enterprise simulators, network operators, students, auditors.</li>
     </ul>
   </div>
@@ -1497,13 +1530,13 @@
     <h3>Proposed Tool Surface</h3>
     <table>
       <tr><th>Tool</th><th>Description</th><th>Input</th><th>Output</th></tr>
-      <tr><td><code>hardhat_compile</code></td><td>Compile Solidity contracts</td><td>Source paths, compiler settings</td><td>ABIs, bytecode, errors with source mapping</td></tr>
+      <tr><td><code>hardhat_compile</code></td><td>Compile Solidity contracts</td><td>Source paths, compiler settings</td><td><span class="term">ABIs<span class="tip">Application Binary Interface - the JSON specification describing a smart contract's functions, events, and data types. It's the contract between the smart contract bytecode and the outside world.</span></span>, bytecode, errors with source mapping</td></tr>
       <tr><td><code>hardhat_test</code></td><td>Run test suite</td><td>Test files, filter patterns</td><td>Pass/fail, gas usage, coverage, stack traces</td></tr>
       <tr><td><code>hardhat_deploy</code></td><td>Deploy via Ignition</td><td>Module, network, params</td><td>Addresses, tx hashes, verification status</td></tr>
       <tr><td><code>edr_fork</code></td><td>Fork a network at block</td><td>RPC URL, block number</td><td>Fork endpoint, pre-loaded state</td></tr>
       <tr><td><code>edr_snapshot</code></td><td>Save/restore network state</td><td>Snapshot ID</td><td>State snapshot for deterministic testing</td></tr>
       <tr><td><code>edr_trace</code></td><td>Trace a transaction</td><td>Tx hash or call data</td><td>Full execution trace with Solidity source mapping</td></tr>
-      <tr><td><code>slang_analyze</code></td><td>Static analysis via Slang</td><td>Contract source</td><td>CST, control flow, vulnerability hints</td></tr>
+      <tr><td><code>slang_analyze</code></td><td>Static analysis via Slang</td><td>Contract source</td><td><span class="term">CST<span class="tip">Concrete Syntax Tree - a parse tree that preserves all syntactic details of source code including whitespace and comments. Slang produces CSTs for Solidity, enabling precise code analysis and transformation.</span></span>, control flow, vulnerability hints</td></tr>
       <tr><td><code>hardhat_coverage</code></td><td>Generate coverage report</td><td>Test filter</td><td>Line/branch/function coverage per contract</td></tr>
     </table>
   </div>
@@ -1541,7 +1574,7 @@
       <tr><td><strong>L2 simulation</strong></td><td>AI can test cross-chain interactions locally</td></tr>
     </table>
 
-    <h3>WASM Portability Unlocks Browser AI</h3>
+    <h3><span class="term">WASM Portability<span class="tip">WebAssembly - a binary instruction format that runs in browsers and sandboxed environments. If EDR compiles to WASM, it can run inside web-based tools like Remix IDE without a local install.</span></span> Unlocks Browser AI</h3>
     <p>If EDR compiles to WASM, AI agents running in browsers (Cursor, web-based IDEs) can use EDR directly — no local install needed. This dramatically lowers the barrier for AI-assisted Solidity development.</p>
   </div>
 </div>
@@ -1886,7 +1919,7 @@ export const hardhatPlugin = {
         <tr><td>AI audit pipeline</td><td>EDR + Slang + LLM integrated audit workflow</td><td>8-12 weeks</td></tr>
         <tr><td>Cross-chain AI testing</td><td>Multi-network simulation for AI-driven cross-chain testing</td><td>6-8 weeks</td></tr>
         <tr><td>Skill marketplace</td><td>Public registry with quality scoring, usage analytics</td><td>4-6 weeks</td></tr>
-        <tr><td>Formal verification assist</td><td>AI-generated formal specifications from NatSpec + code</td><td>Research phase</td></tr>
+        <tr><td>Formal verification assist</td><td>AI-generated formal specifications from <span class="term">NatSpec<span class="tip">Ethereum Natural Language Specification - standardized comments (/// @notice, /// @param, /// @return) used to generate documentation and provide context to developers and AI tools.</span></span> + code</td><td>Research phase</td></tr>
       </table>
 
       <h4>Vision</h4>
@@ -1944,17 +1977,17 @@ export const hardhatPlugin = {
     <tr>
       <td>Local simulation as product</td>
       <td>Hiero Solo CLI</td>
-      <td>"I've product-led a CLI for local test networks — same problem, same personas. I proposed maintaining a lightweight fast-start tool independently of the full K8s deployment."</td>
+      <td>"I've product-led a CLI for local test networks — same problem, same personas. I proposed maintaining a lightweight fast-start tool independently of the full K8s deployment. The tension between heavyweight fidelity and lightweight developer velocity is exactly what EDR navigates."</td>
     </tr>
     <tr>
       <td>0→1 developer platform</td>
       <td>Coinbase Node</td>
-      <td>"I shipped a 0→1 Ethereum RPC platform at Coinbase — from no product to production with 3 engineering teams in 8 months."</td>
+      <td>"I shipped a 0→1 Ethereum RPC platform at Coinbase — from no product to production with 3 engineering teams in 8 months. The key insight was that API surface IS the product — every method signature, every error message, every rate limit is a product decision."</td>
     </tr>
     <tr>
       <td>Migration leadership</td>
       <td>Coinbase K8s migration (45 services)</td>
-      <td>"I drove migration of 45 services to containers. Migration safety is measured by completion rate, not feature count."</td>
+      <td>"I drove migration of 45 services to containers. Migration safety is measured by completion rate, not feature count. We tracked every service individually and didn't declare victory until the long tail was handled."</td>
     </tr>
     <tr>
       <td>API lifecycle management</td>
@@ -2074,6 +2107,469 @@ export const hardhatPlugin = {
 </div><!-- /page-layout -->
 </div><!-- /tab-closing -->
 
+<!-- ================================================================== -->
+<!-- TAB 6: CRYPTO PRIMERS                                               -->
+<!-- ================================================================== -->
+<div id="tab-crypto" class="tab-content">
+<div class="page-layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-title">Crypto Primers</div>
+  <div class="tree-node">
+    <div class="tree-label active" onclick="showSection('crypto-tx-e2e'); setActive(this)">
+      <span class="icon">&#x25C9;</span> Tx End-to-End
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-wallets'); setActive(this)">
+      <span class="icon">&#x1F4B3;</span> How Wallets Work
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-contracts'); setActive(this)">
+      <span class="icon">&#x1F4DC;</span> Smart Contracts
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-network'); setActive(this)">
+      <span class="icon">&#x1F310;</span> Network Components
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-solidity'); setActive(this)">
+      <span class="icon">&#x1F4D6;</span> Solidity Quick Ref
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('crypto-gas'); setActive(this)">
+      <span class="icon">&#x26FD;</span> Gas &amp; Fees
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+<div id="crypto-tx-e2e" class="section active">
+  <h1>Ethereum Transaction End-to-End</h1>
+  <p class="subtitle">Complete walkthrough from user intent to finality</p>
+
+  <div class="flow-diagram">
+    <div class="flow-step">User</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">Wallet</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">RPC Node</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">Mempool</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">Block Builder</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">Validators</div><div class="flow-arrow">&rarr;</div>
+    <div class="flow-step">Finality</div>
+  </div>
+
+  <div class="card card-green"><h3>1. User Intent</h3><p>User wants to send ETH or interact with a smart contract. This could be a simple transfer, a token swap on Uniswap, minting an NFT, or voting on a governance proposal.</p></div>
+
+  <div class="card card-green"><h3>2. Wallet</h3><p>Software (MetaMask, Rainbow, etc.) that manages private keys. Creates a transaction object with:</p>
+  <ul>
+    <li><code>to</code> &mdash; recipient address (or null for contract deployment)</li>
+    <li><code>value</code> &mdash; ETH amount in wei (1 ETH = 10<sup>18</sup> wei)</li>
+    <li><code>data</code> &mdash; encoded function call for contract interactions</li>
+    <li><code>gas limit</code> &mdash; max computation units</li>
+    <li><code>maxFeePerGas</code> and <code>maxPriorityFeePerGas</code> &mdash; EIP-1559 fee params</li>
+    <li><code>nonce</code> &mdash; sequential counter preventing replay attacks</li>
+    <li><code>chainId</code> &mdash; network identifier (1=mainnet, 11155111=Sepolia, 8453=Base)</li>
+  </ul></div>
+
+  <div class="card card-green"><h3>3. Signing</h3><p>Wallet uses the private key to produce an ECDSA signature (v, r, s values). This proves ownership without revealing the private key. The signature is deterministic but the key cannot be derived from it.</p></div>
+
+  <div class="card card-green"><h3>4. RPC Submission</h3><p>Signed transaction sent to an RPC node via <code>eth_sendRawTransaction</code>. This is where Alchemy/Infura/Coinbase Node/QuickNode come in &mdash; they run the nodes so developers don't have to. The node validates the transaction and propagates to peers.</p></div>
+
+  <div class="card card-green"><h3>5. Mempool</h3><p>Transaction enters the memory pool &mdash; a waiting area for unconfirmed transactions. Validators/block builders scan the mempool to select transactions. Higher priority fees = faster inclusion. MEV searchers also scan for profitable opportunities.</p></div>
+
+  <div class="card card-green"><h3>6. Block Building</h3><p>Since The Merge (Sept 2022), Ethereum uses Proof of Stake. Block proposers or MEV-aware block builders (via PBS/Flashbots) assemble transactions into blocks, ordered by priority fee. Each block has ~30M gas limit.</p></div>
+
+  <div class="card card-green"><h3>7. Execution</h3><p>The <span class="term">EVM<span class="tip">Ethereum Virtual Machine &mdash; the runtime environment for executing smart contract bytecode. Every Ethereum node runs an EVM. EDR simulates an EVM locally.</span></span> executes the transaction &mdash; running bytecode opcode by opcode, updating state, emitting events. Gas consumed per opcode. If execution exceeds gas limit, all changes revert but gas is still consumed.</p></div>
+
+  <div class="card card-green"><h3>8. Consensus</h3><p>Block is attested by a committee of validators (128-512). After 2 epochs (~12.8 minutes), the block reaches finality &mdash; cannot be reverted without slashing &ge;1/3 of all staked ETH.</p></div>
+
+  <div class="card card-green"><h3>9. State Update</h3><p>All nodes update their local state trie (Merkle Patricia trie). New balances, storage values, and logs are written.</p></div>
+
+  <div class="card card-green"><h3>10. Receipt</h3><p>Transaction receipt: status (1=success, 0=revert), gasUsed, logs/events, contractAddress (if deployment), blockNumber.</p></div>
+
+  <div class="callout callout-info"><strong>Why this matters for Hardhat/EDR:</strong> EDR simulates steps 5-10 locally. It skips mempool, block building, and consensus &mdash; making it fast but not simulating MEV, block ordering, or finality timing.</div>
+</div>
+
+<div id="crypto-wallets" class="section">
+  <h1>How Wallets Work</h1>
+
+  <div class="card card-accent"><h3>Key Pairs</h3><ul>
+    <li><strong>Private key:</strong> 256-bit random number. NEVER shared. Anyone with it controls the account.</li>
+    <li><strong>Public key:</strong> Derived via elliptic curve multiplication (secp256k1). One-way function.</li>
+    <li><strong>Address:</strong> Last 20 bytes of keccak256(public key). What you share publicly.</li>
+  </ul></div>
+
+  <div class="card card-accent"><h3>HD Wallets (Hierarchical Deterministic)</h3><p>Use a single seed phrase (12/24 words from BIP-39) to derive unlimited key pairs via BIP-32/BIP-44 derivation paths. First Ethereum account: <code>m/44'/60'/0'/0/0</code>. Only need to backup the seed phrase to recover all accounts.</p></div>
+
+  <div class="card card-accent"><h3>Wallet Types</h3><table>
+    <tr><th>Type</th><th>Examples</th><th>Security Model</th></tr>
+    <tr><td><strong>Hot wallets</strong></td><td>MetaMask, Rainbow</td><td>Keys in browser/app. Convenient but vulnerable to malware and phishing.</td></tr>
+    <tr><td><strong>Cold wallets</strong></td><td>Ledger, Trezor</td><td>Keys on hardware device. Sign transactions offline. Much more secure.</td></tr>
+    <tr><td><strong>Smart contract wallets</strong></td><td>Safe (Gnosis)</td><td>Multisig, social recovery, programmable security rules. The wallet itself is a contract.</td></tr>
+  </table></div>
+
+  <div class="card card-purple"><h3>Account Abstraction (ERC-4337)</h3><p>Emerging standard letting smart contracts act as accounts. Enables:</p><ul>
+    <li><strong>Gasless transactions:</strong> A paymaster pays gas for the user</li>
+    <li><strong>Batch operations:</strong> Multiple actions in a single transaction</li>
+    <li><strong>Social recovery:</strong> Trusted friends/guardians recover your account</li>
+    <li><strong>Session keys:</strong> Temporary limited-permission keys for specific dApps</li>
+  </ul><p><strong>Hardhat relevance:</strong> Testing ERC-4337 requires simulating bundlers and the EntryPoint contract. New testing category as AA adoption grows.</p></div>
+</div>
+
+<div id="crypto-contracts" class="section">
+  <h1>How Smart Contracts Work</h1>
+
+  <div class="card card-accent"><h3>What They Are</h3><p>Programs deployed to the blockchain as bytecode. Immutable once deployed. Have their own address, can hold ETH, and maintain persistent storage on the blockchain. Every interaction costs gas.</p></div>
+
+  <div class="card card-accent"><h3>Lifecycle</h3><ol>
+    <li><strong>Write</strong> in Solidity/Vyper</li>
+    <li><strong>Compile</strong> to EVM bytecode + <span class="term">ABI<span class="tip">Application Binary Interface &mdash; the JSON specification describing a smart contract's functions, events, and data types. It's the contract between the smart contract bytecode and the outside world.</span></span></li>
+    <li><strong>Deploy</strong> via transaction (to=null, data=bytecode+constructor args)</li>
+    <li><strong>Interact</strong> via function calls (data=ABI-encoded function selector+args)</li>
+  </ol></div>
+
+  <div class="card card-accent"><h3>Function Selectors</h3><p>First 4 bytes of keccak256(function signature). E.g., <code>transfer(address,uint256)</code> &rarr; <code>0xa9059cbb</code>. This is how the EVM knows which function to call.</p></div>
+
+  <div class="card card-accent"><h3>Storage Model</h3><p>2<sup>256</sup> slots, each 32 bytes. State variables assigned sequential slots. Mappings use keccak256(key, slot). SSTORE (write) = 20,000 gas (new) or 5,000 (update). SLOAD (read) = 2,100 gas. Storage ops are the most expensive EVM operations &mdash; gas optimization focuses here.</p></div>
+
+  <div class="card card-accent"><h3>Events/Logs</h3><p>Stored in transaction logs (not contract storage &mdash; much cheaper). Up to 4 indexed topics per event. Used for off-chain indexing (The Graph, Dune Analytics) and frontend event listeners.</p></div>
+
+  <div class="card card-orange"><h3>Proxy Patterns (Upgradeable Contracts)</h3><p>Since contracts are immutable, upgradeable contracts use proxies: a proxy delegates all calls to an implementation via DELEGATECALL. Proxy stores state; implementation stores logic. To "upgrade," deploy new implementation and re-point the proxy.</p>
+  <ul>
+    <li><strong>Transparent Proxy:</strong> Admin calls go to proxy; all others delegated</li>
+    <li><strong>UUPS:</strong> Upgrade logic lives in the implementation contract itself</li>
+  </ul>
+  <p><strong>Hardhat relevance:</strong> Testing upgrades requires verifying storage layout compatibility between implementation versions. Hardhat plugins (OpenZeppelin) provide storage layout validation.</p></div>
+
+  <div class="card card-accent"><h3>Common Standards</h3><table>
+    <tr><th>Standard</th><th>Purpose</th><th>Key Functions</th></tr>
+    <tr><td>ERC-20</td><td>Fungible tokens (USDC, DAI)</td><td>transfer, approve, transferFrom, balanceOf</td></tr>
+    <tr><td>ERC-721</td><td>NFTs</td><td>ownerOf, safeTransferFrom, tokenURI</td></tr>
+    <tr><td>ERC-1155</td><td>Multi-token</td><td>balanceOf, safeTransferFrom, balanceOfBatch</td></tr>
+    <tr><td>ERC-4626</td><td>Tokenized vaults</td><td>deposit, withdraw, convertToAssets</td></tr>
+    <tr><td>ERC-2771</td><td>Meta-transactions</td><td>trustedForwarder, isTrustedForwarder</td></tr>
+  </table></div>
+</div>
+
+<div id="crypto-network" class="section">
+  <h1>Network Components</h1>
+
+  <div class="card card-accent"><h3>Execution Clients (formerly "Eth1")</h3><p>Execute transactions, maintain state, serve <span class="term">JSON-RPC<span class="tip">A stateless, lightweight remote procedure call protocol using JSON. Ethereum nodes expose a JSON-RPC API (methods like eth_call, eth_getBalance, eth_sendTransaction) that all developer tools use.</span></span> API.</p><table>
+    <tr><th>Client</th><th>Language</th><th>Notes</th></tr>
+    <tr><td>Geth</td><td>Go</td><td>Most widely used. Reference implementation.</td></tr>
+    <tr><td>Erigon</td><td>Go</td><td>Optimized for archive node performance.</td></tr>
+    <tr><td>Nethermind</td><td>C#</td><td>Enterprise-focused.</td></tr>
+    <tr><td>Besu</td><td>Java</td><td>Hyperledger project.</td></tr>
+    <tr><td>Reth</td><td>Rust</td><td>Newest. Built by Paradigm. Performance-focused.</td></tr>
+  </table></div>
+
+  <div class="card card-accent"><h3>Consensus Clients (formerly "Eth2")</h3><p>Manage proof-of-stake consensus. Prysm (Go), Lighthouse (Rust), Teku (Java), Nimbus (Nim), Lodestar (TypeScript).</p></div>
+
+  <div class="card card-accent"><h3>Validators</h3><p>Stake 32 ETH to participate. Propose blocks, attest to blocks, earn ~4-5% APY. Can be slashed for misbehavior (double-voting, prolonged downtime).</p></div>
+
+  <div class="card card-accent"><h3>RPC Nodes / Providers</h3><p>Run execution + consensus clients, expose JSON-RPC API. Major providers: Alchemy, Infura, Coinbase Node, QuickNode. Handle operational complexity so developers can focus on building.</p></div>
+
+  <div class="card card-accent"><h3>Archive vs Full Nodes</h3><ul>
+    <li><strong>Full nodes:</strong> Store recent state (~128 blocks). ~500GB-1TB storage.</li>
+    <li><strong>Archive nodes:</strong> Store ALL historical state since genesis. 10+ TB. Needed for historical queries and some fork-mode testing in Hardhat.</li>
+  </ul></div>
+
+  <div class="card card-accent"><h3>Oracles</h3><p>Smart contracts can't access external data directly (no HTTP, no filesystem). Oracles (Chainlink, Pyth, API3) bridge this gap by feeding off-chain data (prices, weather, randomness) into smart contracts.</p></div>
+
+  <div class="card card-orange"><h3>MEV / Block Building</h3><p>Maximal Extractable Value &mdash; profit from reordering, including, or excluding transactions. Common strategies: sandwich attacks (front-running + back-running a swap), arbitrage, liquidations. Flashbots/PBS separate block building from proposing to reduce negative effects.</p></div>
+
+  <div class="card card-teal"><h3>L2 Networks</h3><table>
+    <tr><th>Type</th><th>Examples</th><th>Mechanism</th><th>Finality</th></tr>
+    <tr><td><strong>Optimistic Rollups</strong></td><td>Optimism, Arbitrum, Base</td><td>Assume valid, 7-day fraud proof window</td><td>~7 days (L1 finality)</td></tr>
+    <tr><td><strong>ZK Rollups</strong></td><td>zkSync, Starknet, Polygon zkEVM</td><td>Generate mathematical validity proofs</td><td>Minutes (proof verification on L1)</td></tr>
+  </table>
+  <p><strong>Hardhat relevance:</strong> L2 simulation requires understanding differences in gas models (L1 data fee + L2 execution fee), opcodes, and precompiles. EDR needs chain-specific logic to simulate these accurately.</p></div>
+</div>
+
+<div id="crypto-solidity" class="section">
+  <h1>Solidity Fundamentals Quick Reference</h1>
+
+  <div class="card card-accent"><h3>Data Types</h3><table>
+    <tr><th>Type</th><th>Description</th><th>Example Use</th></tr>
+    <tr><td><code>uint256</code></td><td>Unsigned 256-bit integer (0 to 2<sup>256</sup>-1)</td><td>Token balances, timestamps</td></tr>
+    <tr><td><code>int256</code></td><td>Signed 256-bit integer</td><td>Price deltas, positions</td></tr>
+    <tr><td><code>address</code></td><td>20 bytes (Ethereum address)</td><td>Account/contract references</td></tr>
+    <tr><td><code>bool</code></td><td>true or false</td><td>Flags, conditions</td></tr>
+    <tr><td><code>bytes32</code></td><td>Fixed-size 32-byte array</td><td>Hashes, identifiers</td></tr>
+    <tr><td><code>string</code></td><td>Dynamic UTF-8 string</td><td>Names, URIs</td></tr>
+    <tr><td><code>mapping</code></td><td>Key-value hash table</td><td><code>mapping(address =&gt; uint256)</code></td></tr>
+  </table></div>
+
+  <div class="card card-accent"><h3>Visibility</h3><table>
+    <tr><th>Keyword</th><th>Accessible From</th><th>Notes</th></tr>
+    <tr><td><code>public</code></td><td>External + internal + inherited</td><td>Auto-generates getter for state vars</td></tr>
+    <tr><td><code>external</code></td><td>External only</td><td>Cheaper for large calldata</td></tr>
+    <tr><td><code>internal</code></td><td>Within contract + inherited</td><td>Default for state variables</td></tr>
+    <tr><td><code>private</code></td><td>Within contract only</td><td>Not accessible from inherited contracts</td></tr>
+  </table></div>
+
+  <div class="card card-accent"><h3>Key Concepts</h3><ul>
+    <li><strong>Modifiers:</strong> Custom function guards. Execute <code>_</code> placeholder where modified function runs. Common: <code>onlyOwner</code> checks <code>msg.sender == owner</code>.</li>
+    <li><strong>Inheritance:</strong> Multiple inheritance with C3 linearization. <code>virtual</code>/<code>override</code> keywords control overriding.</li>
+    <li><strong>Interfaces:</strong> Function signatures without implementation. Used for cross-contract interaction without source code.</li>
+    <li><strong>Libraries:</strong> Reusable code via DELEGATECALL. <code>using SafeMath for uint256</code>. Saves deployment gas.</li>
+  </ul></div>
+
+  <div class="card card-accent"><h3>Error Handling</h3><ul>
+    <li><code>require(condition, "message")</code> &mdash; Revert with reason string. Input validation. Refunds remaining gas.</li>
+    <li><code>revert CustomError()</code> &mdash; Gas-efficient custom errors (Solidity 0.8.4+). ~50% cheaper than string messages.</li>
+    <li><code>assert(condition)</code> &mdash; For invariants that should NEVER be false. Consumes all remaining gas (punitive).</li>
+  </ul></div>
+
+  <div class="card card-accent"><h3><span class="term">NatSpec<span class="tip">Ethereum Natural Language Specification &mdash; standardized comments (/// @notice, /// @param, /// @return) used to generate documentation and provide context to developers and AI tools.</span></span> Documentation</h3>
+  <pre><code>/// @title ERC-20 Token with Fee Mechanism
+/// @notice A standard token that charges a 1% fee on transfers
+/// @param to The recipient address
+/// @param amount The amount to transfer (before fee)
+/// @return success Whether the transfer succeeded
+function transfer(address to, uint256 amount) external returns (bool success);</code></pre>
+  <p>NatSpec comments generate documentation, provide IDE tooltips, and give AI tools context about function behavior.</p></div>
+</div>
+
+<div id="crypto-gas" class="section">
+  <h1>Gas &amp; Fee Mechanics</h1>
+
+  <div class="card card-accent"><h3>What is Gas?</h3><p>Unit of computation on Ethereum. Every opcode has a gas cost defined in the Yellow Paper. Gas prevents infinite loops, meters resource consumption, and compensates validators. You pay regardless of transaction success or failure.</p></div>
+
+  <div class="card card-accent"><h3>EIP-1559 Fee Model (London, Aug 2021)</h3><ul>
+    <li><strong>Base fee:</strong> Algorithmically adjusted per block. Increases when blocks &gt;50% full, decreases when &lt;50%. This fee is BURNED (deflationary when demand is high).</li>
+    <li><strong>Priority fee (tip):</strong> Paid directly to validator. Higher = faster inclusion.</li>
+    <li><strong>Max fee per gas:</strong> Maximum willing to pay. Difference between max and actual is refunded.</li>
+  </ul><p><strong>Formula:</strong> Tx cost = gas_used &times; (base_fee + priority_fee)</p></div>
+
+  <div class="card card-accent"><h3>Common Gas Costs</h3><table>
+    <tr><th>Operation</th><th>Gas Units</th><th>Cost at 30 gwei ($3000 ETH)</th></tr>
+    <tr><td>Simple ETH transfer</td><td>21,000</td><td>$1.89</td></tr>
+    <tr><td>ERC-20 transfer</td><td>~65,000</td><td>$5.85</td></tr>
+    <tr><td>Uniswap swap</td><td>~150,000</td><td>$13.50</td></tr>
+    <tr><td>NFT mint</td><td>~100,000-200,000</td><td>$9-18</td></tr>
+    <tr><td>Contract deployment</td><td>500,000-5,000,000+</td><td>$45-450+</td></tr>
+  </table></div>
+
+  <div class="card card-orange"><h3>L2 Gas Differences</h3><p>L2 networks have different fee models. On Optimism/Base: total fee = L2 execution fee + L1 data availability fee. A $0.01 L2 execution might cost $0.10-1.00 total due to L1 data posting. This is why L2 simulation in Hardhat requires chain-specific gas overrides.</p></div>
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-crypto -->
+
+
+<!-- ================================================================== -->
+<!-- TAB 7: CI & SCALING                                                 -->
+<!-- ================================================================== -->
+<div id="tab-ci" class="tab-content">
+<div class="page-layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-title">CI &amp; Scaling</div>
+  <div class="tree-node">
+    <div class="tree-label active" onclick="showSection('ci-current'); setActive(this)">
+      <span class="icon">&#x25C9;</span> Current CI Paths
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('ci-future'); setActive(this)">
+      <span class="icon">&#x1F680;</span> Future Opportunities
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('ci-calculators'); setActive(this)">
+      <span class="icon">&#x1F4CA;</span> Scaling Calculators
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('ci-benchmarks'); setActive(this)">
+      <span class="icon">&#x23F1;&#xFE0F;</span> Benchmarks
+    </div>
+  </div>
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('ci-comparison'); setActive(this)">
+      <span class="icon">&#x2696;&#xFE0F;</span> Solo vs local-node vs HH
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+<div id="ci-current" class="section active">
+  <h1>Current Hardhat CI Integration Paths</h1>
+  <p class="subtitle">How Hardhat is used in CI pipelines today</p>
+
+  <div class="card card-accent"><h3>GitHub Actions (Most Common)</h3>
+  <pre><code>name: Hardhat Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npx hardhat compile
+      - run: npx hardhat test
+      - run: npx hardhat coverage</code></pre>
+  <p>Typical CI times: compile (10-60s depending on project size), test suite (30s-10min), coverage (2x-3x test time).</p></div>
+
+  <div class="card card-green"><h3>Foundry + Hardhat Hybrid</h3><p>Some teams use Foundry for fast Solidity-native tests (unit tests, fuzz tests) and Hardhat for deployment scripting, integration tests, and JavaScript/TypeScript tasks. CI runs both test suites. Increasingly common in protocol teams wanting Foundry's speed for inner-loop testing and Hardhat's ecosystem for deployment.</p></div>
+
+  <div class="card card-accent"><h3>Docker-based CI</h3><p>For integration tests needing a local node (e.g., fork mode testing against mainnet state or testing against a real Ethereum client like Geth). Adds 10-30s container startup time but provides more realistic test environments.</p></div>
+
+  <div class="card card-red"><h3>Current Pain Points in CI</h3><ul>
+    <li><strong>Cold compilation is slow:</strong> Without cache, large projects (100+ contracts) take 60-120s to compile. Painful for CI where every PR triggers a full build.</li>
+    <li><strong>Fork mode depends on external <span class="term">RPC<span class="tip">Remote Procedure Call &mdash; a protocol allowing a program to execute a function on a remote server. In Ethereum, RPC nodes serve blockchain data to developers and applications.</span></span> nodes:</strong> Introduces flakiness (rate limiting, timeouts), non-determinism (state changes between runs), and cost (API usage fees).</li>
+    <li><strong>Coverage instrumentation overhead:</strong> Istanbul/solidity-coverage adds 2-3x overhead by instrumenting every line of Solidity code.</li>
+    <li><strong>No native parallel test execution:</strong> Hardhat runs tests sequentially. Can't leverage multi-core CI runners without manual sharding.</li>
+    <li><strong><span class="term">WASM<span class="tip">WebAssembly &mdash; a binary instruction format that runs in browsers and sandboxed environments. If EDR compiles to WASM, it can run in lightweight CI environments without native compilation.</span></span> compilation not yet available:</strong> EDR can't run in browser-based or lightweight WASM CI environments.</li>
+  </ul></div>
+</div>
+
+<div id="ci-future" class="section">
+  <h1>Future CI Opportunities</h1>
+  <p class="subtitle">How Hardhat and EDR could transform CI for Solidity development</p>
+
+  <div class="card card-teal"><h3>EDR as Standalone CI Binary</h3><p>Ship a pre-compiled EDR binary that CI can download without <code>npm install</code>. Eliminates Node.js dependency for pure simulation. Enables use in Go/Python/Rust projects that also deploy Solidity contracts. Dramatically reduces CI cold start time.</p></div>
+
+  <div class="card card-teal"><h3>Hardhat Cloud Cache</h3><p>Shared compilation cache across CI runs, similar to Turborepo/Nx cache. Compile artifacts keyed by source hash + compiler version. First CI run compiles; subsequent runs download cached artifacts in seconds. Could reduce compile time from 60-120s to 1-5s.</p></div>
+
+  <div class="card card-teal"><h3>Parallel Test Execution</h3><p>EDR can spawn multiple simulation instances. A parallel test runner splits the suite across workers, each with isolated simulated network. For a 100-test suite on 8-core runner: 6-7x speedup (not perfect 8x due to overhead).</p></div>
+
+  <div class="card card-teal"><h3>Deterministic Fork Snapshots</h3><p>Pre-built fork state snapshots pinned to specific block numbers. CI downloads instead of forking live network. Eliminates RPC dependency and makes fork tests fully deterministic. Dramatically reduces fork-mode test time.</p></div>
+
+  <div class="card card-teal"><h3>MCP-driven CI</h3><p>AI agents running in CI that auto-generate missing tests, audit contract changes, produce security reports as PR comments, and flag issues before human review. The Hardhat MCP server makes this possible by exposing all testing capabilities to agents.</p></div>
+
+  <div class="card card-teal"><h3>Hardhat Test Reporter</h3><p>Built-in structured test output (JSON/JUnit XML) for CI dashboard integration. Currently requires plugins. Enables trend tracking, flaky test detection, and cross-project benchmarking.</p></div>
+</div>
+
+<div id="ci-calculators" class="section">
+  <h1>Scaling Math Calculators</h1>
+  <p class="subtitle">Interactive estimators for CI, gas costs, and infrastructure sizing</p>
+
+  <div class="calc-container">
+    <h3>1. CI Time Estimator</h3>
+    <div class="calc-row"><label>Number of contracts:</label><input type="number" id="ci-contracts" value="20" min="1" oninput="calcCI()"></div>
+    <div class="calc-row"><label>Number of tests:</label><input type="number" id="ci-tests" value="100" min="1" oninput="calcCI()"></div>
+    <div class="calc-row"><label>Cached compilation:</label><select id="ci-cached" oninput="calcCI()"><option value="0">No (cold)</option><option value="1">Yes (cached)</option></select></div>
+    <div class="calc-row"><label>Fork mode:</label><select id="ci-fork" oninput="calcCI()"><option value="0">No (local simulation)</option><option value="1">Yes (fork from RPC)</option></select></div>
+    <div class="calc-row"><label>Coverage enabled:</label><select id="ci-coverage" oninput="calcCI()"><option value="0">No</option><option value="1">Yes</option></select></div>
+    <div class="calc-result">
+      <div class="result-line"><span class="result-label">Compile time:</span><span class="result-value" id="ci-compile">--</span></div>
+      <div class="result-line"><span class="result-label">Test time:</span><span class="result-value" id="ci-test-time">--</span></div>
+      <div class="result-line"><span class="result-label">Coverage overhead:</span><span class="result-value" id="ci-cov-time">--</span></div>
+      <div class="result-line"><span class="result-label"><strong>Total CI time:</strong></span><span class="result-value" id="ci-total">--</span></div>
+    </div>
+  </div>
+
+  <div class="calc-container">
+    <h3>2. Gas Cost Estimator</h3>
+    <div class="calc-row"><label>Operation type:</label><select id="gas-op" oninput="calcGas()"><option value="21000">ETH Transfer (21,000 gas)</option><option value="65000">ERC-20 Transfer (65,000)</option><option value="150000">Uniswap Swap (150,000)</option><option value="1000000">Contract Deploy (1,000,000)</option><option value="0">Custom</option></select></div>
+    <div class="calc-row"><label>Custom gas units:</label><input type="number" id="gas-custom" value="100000" min="1" oninput="calcGas()"></div>
+    <div class="calc-row"><label>Gas price (gwei):</label><input type="number" id="gas-price" value="30" min="0.01" step="0.1" oninput="calcGas()"></div>
+    <div class="calc-row"><label>ETH price (USD):</label><input type="number" id="eth-price" value="3000" min="1" oninput="calcGas()"></div>
+    <div class="calc-result">
+      <div class="result-line"><span class="result-label">Gas units:</span><span class="result-value" id="gas-units">--</span></div>
+      <div class="result-line"><span class="result-label">Cost in ETH:</span><span class="result-value" id="gas-eth">--</span></div>
+      <div class="result-line"><span class="result-label"><strong>Cost in USD:</strong></span><span class="result-value" id="gas-usd">--</span></div>
+    </div>
+  </div>
+
+  <div class="calc-container">
+    <h3>3. Node Infrastructure Sizing</h3>
+    <div class="calc-row"><label>Expected RPC requests/day:</label><input type="number" id="infra-daily" value="1000000" min="1000" oninput="calcInfra()"></div>
+    <div class="calc-row"><label>Peak multiplier:</label><input type="number" id="infra-peak" value="3" min="1" step="0.5" oninput="calcInfra()"></div>
+    <div class="calc-row"><label>Number of regions:</label><input type="number" id="infra-regions" value="2" min="1" oninput="calcInfra()"></div>
+    <div class="calc-result">
+      <div class="result-line"><span class="result-label">Average req/sec:</span><span class="result-value" id="infra-avg">--</span></div>
+      <div class="result-line"><span class="result-label">Peak req/sec:</span><span class="result-value" id="infra-peak-rps">--</span></div>
+      <div class="result-line"><span class="result-label">Nodes per region:</span><span class="result-value" id="infra-nodes">--</span></div>
+      <div class="result-line"><span class="result-label">Total nodes (w/ redundancy):</span><span class="result-value" id="infra-total">--</span></div>
+      <div class="result-line"><span class="result-label">Monthly bandwidth (GB):</span><span class="result-value" id="infra-bw">--</span></div>
+    </div>
+  </div>
+
+  <div class="calc-container">
+    <h3>4. L2 vs L1 Cost Comparison</h3>
+    <div class="calc-row"><label>Operation gas cost:</label><input type="number" id="l2-gas" value="150000" min="21000" oninput="calcL2()"></div>
+    <div class="calc-row"><label>L1 gas price (gwei):</label><input type="number" id="l2-l1price" value="30" min="0.1" step="0.1" oninput="calcL2()"></div>
+    <div class="calc-row"><label>L2 execution gas price (gwei):</label><input type="number" id="l2-l2price" value="0.01" min="0.001" step="0.001" oninput="calcL2()"></div>
+    <div class="calc-row"><label>Calldata bytes:</label><input type="number" id="l2-calldata" value="200" min="0" oninput="calcL2()"></div>
+    <div class="calc-row"><label>ETH price (USD):</label><input type="number" id="l2-ethprice" value="3000" min="1" oninput="calcL2()"></div>
+    <div class="calc-result">
+      <div class="result-line"><span class="result-label"><strong>L1 Ethereum:</strong></span><span class="result-value" id="l2-l1cost">--</span></div>
+      <div class="result-line"><span class="result-label"><strong>Optimism/Base:</strong></span><span class="result-value" id="l2-opcost">--</span></div>
+      <div class="result-line"><span class="result-label"><strong>Arbitrum:</strong></span><span class="result-value" id="l2-arbcost">--</span></div>
+      <div class="result-line"><span class="result-label">Savings vs L1:</span><span class="result-value" id="l2-savings">--</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="ci-benchmarks" class="section">
+  <h1>Hardhat Performance Benchmarks Reference</h1>
+  <p class="subtitle">Typical performance numbers for Hardhat projects</p>
+
+  <table>
+    <tr><th>Metric</th><th>Small (5 contracts)</th><th>Medium (20 contracts)</th><th>Large (100+ contracts)</th></tr>
+    <tr><td><strong>Compile (cold)</strong></td><td>5-10s</td><td>15-30s</td><td>60-120s</td></tr>
+    <tr><td><strong>Compile (cached)</strong></td><td>0.5-1s</td><td>1-3s</td><td>5-10s</td></tr>
+    <tr><td><strong>Test suite (unit)</strong></td><td>5-15s</td><td>30-60s</td><td>2-5min</td></tr>
+    <tr><td><strong>Test suite (fork)</strong></td><td>15-45s</td><td>1-3min</td><td>5-15min</td></tr>
+    <tr><td><strong>Coverage</strong></td><td>15-30s</td><td>1-3min</td><td>5-15min</td></tr>
+    <tr><td><strong>Deploy (local)</strong></td><td>2-5s</td><td>5-15s</td><td>15-45s</td></tr>
+    <tr><td><strong>Deploy (testnet)</strong></td><td>30-60s</td><td>1-3min</td><td>3-10min</td></tr>
+  </table>
+
+  <div class="callout callout-info"><strong>Key insight:</strong> The biggest performance ROI is compilation caching (60-120s &rarr; 1-5s). Second biggest is parallel test execution (4-8x speedup on multi-core runners).</div>
+
+  <div class="card card-accent"><h3>EDR vs Hardhat Network (legacy JS) Performance</h3><p>EDR (Rust-powered) provides 2-10x faster simulation than the legacy JavaScript-based Hardhat Network. Most dramatic improvement for complex contract interactions (5-10x faster), fork mode (2-3x faster), and large test suites (compound improvements + less GC pressure).</p></div>
+</div>
+
+<div id="ci-comparison" class="section">
+  <h1>Solo vs local-node vs Hardhat CI Comparison</h1>
+  <p class="subtitle">Comparing CI options for Hedera/Hiero development testing</p>
+
+  <table>
+    <tr><th>Aspect</th><th>Solo (K8s)</th><th>local-node (Docker Compose)</th><th>Hardhat (EDR)</th></tr>
+    <tr><td><strong>Cold start</strong></td><td>5-10 min</td><td>1-3 min</td><td>&lt;5 sec</td></tr>
+    <tr><td><strong>RAM required</strong></td><td>12 GB</td><td>4-6 GB</td><td>&lt;1 GB</td></tr>
+    <tr><td><strong>CI suitability</strong></td><td>Poor (too heavy for ephemeral runners)</td><td>Good (standard CI runners)</td><td>Excellent (lightweight, fast)</td></tr>
+    <tr><td><strong>Consensus fidelity</strong></td><td>Full multi-node hashgraph consensus</td><td>Single node</td><td>Simulated only (EVM layer)</td></tr>
+    <tr><td><strong>EVM testing</strong></td><td>Via JSON-RPC relay</td><td>Via JSON-RPC relay</td><td>Native EVM simulation</td></tr>
+    <tr><td><strong>GitHub Action</strong></td><td>hiero-solo-action</td><td>docker-compose up</td><td>npx hardhat test</td></tr>
+    <tr><td><strong><span class="term">DAB<span class="tip">Dynamic Address Book &mdash; Hedera's mechanism for nodes to dynamically join/leave the network. Testing DAB requires multi-node deployments like Solo.</span></span> testing</strong></td><td>Yes (multi-node)</td><td>No (single node)</td><td>No (EVM only)</td></tr>
+    <tr><td><strong>Determinism</strong></td><td>Low (timing-dependent)</td><td>Medium</td><td>High (fully deterministic)</td></tr>
+    <tr><td><strong>Cost per CI run</strong></td><td>High (large runner)</td><td>Medium</td><td>Low (minimal resources)</td></tr>
+  </table>
+
+  <div class="callout callout-tip"><strong>Interview insight:</strong> This comparison illustrates the fidelity vs velocity tradeoff. Solo gives full consensus fidelity but is too slow for CI. Hardhat/EDR gives instant feedback but only simulates the EVM layer. For 90% of smart contract testing, EVM simulation suffices. For consensus-level testing (<span class="term">DAB<span class="tip">Dynamic Address Book &mdash; Hedera's mechanism for nodes to dynamically join/leave the network.</span></span>, multi-node), you need heavyweight tooling.</div>
+
+  <div class="card card-accent"><h3>Recommended Hybrid CI Strategy</h3><ol>
+    <li><strong>Inner loop (per-commit):</strong> Hardhat/EDR for unit tests. Runs in seconds. Every PR gets this.</li>
+    <li><strong>Integration (per-PR merge):</strong> local-node or Docker-based testing for JSON-RPC relay compatibility. Runs in minutes.</li>
+    <li><strong>Full system (nightly/release):</strong> Solo for multi-node consensus testing, DAB validation. 10+ minutes but catches issues lighter tests miss.</li>
+  </ol></div>
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-ci -->
+
+
 
 <!-- ================================================================== -->
 <!-- JAVASCRIPT                                                          -->
@@ -2167,7 +2663,90 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     else if (text.includes('roadmap')) btn.dataset.tab = 'roadmap';
     else if (text.includes('story')) btn.dataset.tab = 'stories';
     else if (text.includes('closing')) btn.dataset.tab = 'closing';
+    else if (text.includes('crypto')) btn.dataset.tab = 'crypto';
+    else if (text.includes('ci')) btn.dataset.tab = 'ci';
   }
+});
+
+
+// ===== CALCULATOR FUNCTIONS =====
+function formatTime(seconds) {
+  if (seconds < 60) return seconds.toFixed(1) + 's';
+  if (seconds < 3600) return (seconds / 60).toFixed(1) + ' min';
+  return (seconds / 3600).toFixed(1) + ' hr';
+}
+
+function calcCI() {
+  var contracts = parseInt(document.getElementById('ci-contracts').value) || 1;
+  var tests = parseInt(document.getElementById('ci-tests').value) || 1;
+  var cached = document.getElementById('ci-cached').value === '1';
+  var fork = document.getElementById('ci-fork').value === '1';
+  var coverage = document.getElementById('ci-coverage').value === '1';
+  var compileTime = cached ? contracts * 0.05 : contracts * 0.5;
+  var testTime = fork ? tests * 0.3 : tests * 0.1;
+  var covTime = coverage ? testTime * 2.5 : 0;
+  var total = compileTime + testTime + covTime;
+  document.getElementById('ci-compile').textContent = formatTime(compileTime);
+  document.getElementById('ci-test-time').textContent = formatTime(testTime);
+  document.getElementById('ci-cov-time').textContent = coverage ? formatTime(covTime) : 'N/A';
+  document.getElementById('ci-total').textContent = formatTime(total);
+}
+
+function calcGas() {
+  var opValue = parseInt(document.getElementById('gas-op').value);
+  var customGas = parseInt(document.getElementById('gas-custom').value) || 100000;
+  var gasPrice = parseFloat(document.getElementById('gas-price').value) || 30;
+  var ethPrice = parseFloat(document.getElementById('eth-price').value) || 3000;
+  var gasUnits = opValue === 0 ? customGas : opValue;
+  var costEth = gasUnits * gasPrice * 1e-9;
+  var costUsd = costEth * ethPrice;
+  document.getElementById('gas-units').textContent = gasUnits.toLocaleString();
+  document.getElementById('gas-eth').textContent = costEth.toFixed(6) + ' ETH';
+  document.getElementById('gas-usd').textContent = '$' + costUsd.toFixed(2);
+}
+
+function calcInfra() {
+  var daily = parseInt(document.getElementById('infra-daily').value) || 1000000;
+  var peak = parseFloat(document.getElementById('infra-peak').value) || 3;
+  var regions = parseInt(document.getElementById('infra-regions').value) || 2;
+  var avgRps = daily / 86400;
+  var peakRps = avgRps * peak;
+  var nodesPerRegion = Math.ceil(peakRps / 500);
+  var totalNodes = nodesPerRegion * 2 * regions;
+  var monthlyBwGb = (daily * 2 * 30) / 1e6;
+  document.getElementById('infra-avg').textContent = avgRps.toFixed(1) + ' req/s';
+  document.getElementById('infra-peak-rps').textContent = peakRps.toFixed(1) + ' req/s';
+  document.getElementById('infra-nodes').textContent = nodesPerRegion;
+  document.getElementById('infra-total').textContent = totalNodes;
+  document.getElementById('infra-bw').textContent = monthlyBwGb.toFixed(0) + ' GB';
+}
+
+function calcL2() {
+  var gasUnits = parseInt(document.getElementById('l2-gas').value) || 150000;
+  var l1Price = parseFloat(document.getElementById('l2-l1price').value) || 30;
+  var l2Price = parseFloat(document.getElementById('l2-l2price').value) || 0.01;
+  var calldataBytes = parseInt(document.getElementById('l2-calldata').value) || 200;
+  var ethPrice = parseFloat(document.getElementById('l2-ethprice').value) || 3000;
+  var l1CostEth = gasUnits * l1Price * 1e-9;
+  var l1CostUsd = l1CostEth * ethPrice;
+  var l1DataFeeEth = calldataBytes * 16 * l1Price * 0.684 * 1e-9;
+  var l2ExecEth = gasUnits * l2Price * 1e-9;
+  var opCostUsd = (l2ExecEth + l1DataFeeEth) * ethPrice;
+  var arbDataFeeEth = calldataBytes * 16 * l1Price * 0.5 * 1e-9;
+  var arbExecEth = gasUnits * l2Price * 1.2 * 1e-9;
+  var arbCostUsd = (arbExecEth + arbDataFeeEth) * ethPrice;
+  var savings = l1CostUsd > 0 ? ((1 - opCostUsd / l1CostUsd) * 100).toFixed(1) : 0;
+  document.getElementById('l2-l1cost').textContent = '$' + l1CostUsd.toFixed(4);
+  document.getElementById('l2-opcost').textContent = '$' + opCostUsd.toFixed(4);
+  document.getElementById('l2-arbcost').textContent = '$' + arbCostUsd.toFixed(4);
+  document.getElementById('l2-savings').textContent = savings + '% cheaper on OP';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (document.getElementById('ci-contracts')) calcCI();
+  if (document.getElementById('gas-op')) calcGas();
+  if (document.getElementById('infra-daily')) calcInfra();
+  if (document.getElementById('l2-gas')) calcL2();
 });
 </script>
 
