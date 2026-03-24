@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nomic Interview — Live Support</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-green: #3fb950;
+    --accent-orange: #d29922;
+    --accent-red: #f85149;
+    --accent-teal: #39d0d8;
+    --accent-purple: #bc8cff;
+    --tree-line: #30363d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  /* === TOP NAV TABS === */
+  .tab-bar {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .tab-btn {
+    padding: 14px 24px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn[data-tab="roadmap"].active { color: var(--accent-teal); border-bottom-color: var(--accent-teal); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* === LAYOUT === */
+  .page-layout {
+    display: flex;
+    min-height: calc(100vh - 50px);
+  }
+
+  /* === SIDEBAR TREE === */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 50px;
+    height: calc(100vh - 50px);
+  }
+
+  .sidebar-title {
+    padding: 0 16px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  /* Tree nodes */
+  .tree-node { user-select: none; }
+
+  .tree-label {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 14px;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+
+  .tree-label:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .tree-label.active {
+    color: var(--accent);
+    background: rgba(88, 166, 255, 0.08);
+    border-left-color: var(--accent);
+  }
+
+  .tree-label .arrow {
+    display: inline-block;
+    width: 16px;
+    font-size: 10px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .tree-label .arrow.open { transform: rotate(90deg); }
+
+  .tree-label .icon {
+    margin-right: 8px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .tree-children {
+    display: none;
+    padding-left: 20px;
+    border-left: 1px solid var(--tree-line);
+    margin-left: 24px;
+  }
+
+  .tree-children.open { display: block; }
+
+  .tree-leaf {
+    padding: 5px 16px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+
+  .tree-leaf:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .tree-leaf.active {
+    color: var(--accent);
+    background: rgba(88, 166, 255, 0.08);
+    border-left-color: var(--accent);
+  }
+
+  /* === MAIN CONTENT === */
+  .main-content {
+    flex: 1;
+    padding: 32px 48px;
+    max-width: 900px;
+    overflow-y: auto;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  h1 { font-size: 28px; margin-bottom: 8px; font-weight: 700; }
+  h2 { font-size: 22px; margin: 28px 0 12px; font-weight: 600; color: var(--accent); }
+  h3 { font-size: 17px; margin: 20px 0 8px; font-weight: 600; }
+  h4 { font-size: 15px; margin: 16px 0 6px; font-weight: 600; color: var(--text-muted); }
+
+  p { margin-bottom: 12px; }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-accent {
+    border-left: 3px solid var(--accent);
+  }
+
+  .card-green { border-left-color: var(--accent-green); }
+  .card-orange { border-left-color: var(--accent-orange); }
+  .card-red { border-left-color: var(--accent-red); }
+  .card-teal { border-left-color: var(--accent-teal); }
+  .card-purple { border-left-color: var(--accent-purple); }
+
+  .card h3 { margin-top: 0; }
+  .card h3:first-child { margin-top: 0; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+
+  .tag-blue { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .tag-green { background: rgba(63,185,80,0.15); color: var(--accent-green); }
+  .tag-orange { background: rgba(210,153,34,0.15); color: var(--accent-orange); }
+  .tag-red { background: rgba(248,81,73,0.15); color: var(--accent-red); }
+  .tag-teal { background: rgba(57,208,216,0.15); color: var(--accent-teal); }
+  .tag-purple { background: rgba(188,140,255,0.15); color: var(--accent-purple); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 14px;
+  }
+
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--surface);
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  td { background: var(--surface-2); }
+
+  /* Lists */
+  ul, ol { padding-left: 24px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; }
+
+  /* Callouts */
+  .callout {
+    padding: 16px 20px;
+    border-radius: 6px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+
+  .callout-info {
+    background: rgba(88,166,255,0.08);
+    border: 1px solid rgba(88,166,255,0.2);
+  }
+
+  .callout-warn {
+    background: rgba(210,153,34,0.08);
+    border: 1px solid rgba(210,153,34,0.2);
+  }
+
+  .callout-tip {
+    background: rgba(63,185,80,0.08);
+    border: 1px solid rgba(63,185,80,0.2);
+  }
+
+  /* Code */
+  code {
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  pre code { background: none; padding: 0; }
+
+  /* Blockquote */
+  blockquote {
+    border-left: 3px solid var(--accent);
+    padding: 12px 20px;
+    margin: 16px 0;
+    color: var(--text-muted);
+    font-style: italic;
+    background: rgba(88,166,255,0.04);
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Collapsible sections in main content */
+  .collapse-header {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 8px 0;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+
+  .collapse-header:hover { background: var(--surface-2); }
+
+  .collapse-header .ch-arrow {
+    margin-right: 10px;
+    font-size: 10px;
+    transition: transform 0.2s;
+    color: var(--text-muted);
+  }
+
+  .collapse-header.open .ch-arrow { transform: rotate(90deg); }
+  .collapse-header.open { border-radius: 6px 6px 0 0; margin-bottom: 0; }
+
+  .collapse-body {
+    display: none;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    margin-bottom: 8px;
+  }
+
+  .collapse-body.open { display: block; }
+
+  /* Roadmap-specific */
+  .timeline-item {
+    position: relative;
+    padding-left: 28px;
+    padding-bottom: 24px;
+    border-left: 2px solid var(--border);
+    margin-left: 8px;
+  }
+
+  .timeline-item:last-child { border-left-color: transparent; }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-teal);
+    border: 2px solid var(--bg);
+  }
+
+  .timeline-item.done::before { background: var(--accent-green); }
+  .timeline-item.active::before { background: var(--accent-orange); box-shadow: 0 0 8px var(--accent-orange); }
+
+  .phase-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent-teal);
+    margin-bottom: 4px;
+  }
+
+  /* Quick-ref banner */
+  .quick-ref {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .quick-ref-item {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .quick-ref-item .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .quick-ref-item .value {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* Search */
+  .search-box {
+    padding: 8px 16px;
+    margin-bottom: 8px;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--text-muted); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main-content { padding: 20px; }
+    .quick-ref { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== TAB BAR ===== -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="interview" onclick="switchTab('interview')">Part 2: Product Scenario</button>
+  <button class="tab-btn" data-tab="walkthrough" onclick="switchTab('walkthrough')">Part 1: Walkthrough Ref</button>
+  <button class="tab-btn" data-tab="roadmap" onclick="switchTab('roadmap')">AI + Hardhat/EDR Roadmap</button>
+  <button class="tab-btn" data-tab="stories" onclick="switchTab('stories')">Story Bridges</button>
+  <button class="tab-btn" data-tab="closing" onclick="switchTab('closing')">Closing & Qs</button>
+</div>
+
+<!-- ================================================================== -->
+<!-- TAB 1: PRODUCT SCENARIO (Part 2)                                    -->
+<!-- ================================================================== -->
+<div id="tab-interview" class="tab-content active">
+<div class="page-layout">
+
+<!-- SIDEBAR TREE -->
+<div class="sidebar">
+  <div class="sidebar-title">Product Process</div>
+  <div class="search-box"><input type="text" placeholder="Search..." oninput="filterTree(this.value)"></div>
+
+  <div class="tree-node">
+    <div class="tree-label active" onclick="showSection('overview'); setActive(this)">
+      <span class="icon">◉</span> Quick Reference
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">①</span> Clarify the Problem
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('clarify-framework'); setActiveLeaf(this)">Framework</div>
+      <div class="tree-leaf" onclick="showSection('clarify-questions'); setActiveLeaf(this)">Questions to Ask</div>
+      <div class="tree-leaf" onclick="showSection('clarify-users'); setActiveLeaf(this)">User Segmentation</div>
+      <div class="tree-leaf" onclick="showSection('clarify-invariants'); setActiveLeaf(this)">Identify Invariants</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">②</span> Map Constraints
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('constraints-technical'); setActiveLeaf(this)">Technical</div>
+      <div class="tree-leaf" onclick="showSection('constraints-org'); setActiveLeaf(this)">Organizational</div>
+      <div class="tree-leaf" onclick="showSection('constraints-ecosystem'); setActiveLeaf(this)">Ecosystem / OSS</div>
+      <div class="tree-leaf" onclick="showSection('constraints-time'); setActiveLeaf(this)">Time & Resources</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">③</span> Generate Options
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('options-framework'); setActiveLeaf(this)">Option Framing</div>
+      <div class="tree-leaf" onclick="showSection('options-tradeoffs'); setActiveLeaf(this)">Tradeoff Matrix</div>
+      <div class="tree-leaf" onclick="showSection('options-reversibility'); setActiveLeaf(this)">Reversibility Check</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">④</span> Decide & Justify
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('decide-criteria'); setActiveLeaf(this)">Decision Criteria</div>
+      <div class="tree-leaf" onclick="showSection('decide-recommendation'); setActiveLeaf(this)">Recommendation Shape</div>
+      <div class="tree-leaf" onclick="showSection('decide-disagree'); setActiveLeaf(this)">When You'd Disagree</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">⑤</span> Measure & Learn
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('measure-metrics'); setActiveLeaf(this)">Metrics</div>
+      <div class="tree-leaf" onclick="showSection('measure-signals'); setActiveLeaf(this)">Leading Signals</div>
+      <div class="tree-leaf" onclick="showSection('measure-iteration'); setActiveLeaf(this)">Iteration Plan</div>
+    </div>
+  </div>
+
+  <div class="tree-node" style="margin-top: 16px;">
+    <div class="sidebar-title">Scenario Cheat Sheets</div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">📋</span> Migration Scenario
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('scenario-migration'); setActiveLeaf(this)">HH2 → HH3 Migration</div>
+      <div class="tree-leaf" onclick="showSection('scenario-plugin-break'); setActiveLeaf(this)">Plugin Breakage</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">📋</span> API Lifecycle Scenario
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('scenario-edr-api'); setActiveLeaf(this)">EDR External API</div>
+      <div class="tree-leaf" onclick="showSection('scenario-api-versioning'); setActiveLeaf(this)">API Versioning</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">📋</span> Scope / L2 Scenario
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('scenario-l2'); setActiveLeaf(this)">L2 Simulation Scope</div>
+      <div class="tree-leaf" onclick="showSection('scenario-multichain'); setActiveLeaf(this)">Multi-chain Strategy</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">📋</span> Debugging / DX Scenario
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('scenario-debugging'); setActiveLeaf(this)">Error Quality</div>
+      <div class="tree-leaf" onclick="showSection('scenario-dx'); setActiveLeaf(this)">Developer Experience</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+<!-- OVERVIEW -->
+<div id="overview" class="section active">
+  <h1>Part 2: Product Scenario — Live Reference</h1>
+  <p class="subtitle">Use this during the realistic product scenario portion of the interview. Click through the tree to navigate your thinking process.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item">
+      <div class="label">Format</div>
+      <div class="value">~25 min product scenario</div>
+    </div>
+    <div class="quick-ref-item">
+      <div class="label">What they're evaluating</div>
+      <div class="value">Process, not the answer</div>
+    </div>
+    <div class="quick-ref-item">
+      <div class="label">Your role in scenario</div>
+      <div class="value">PM for Hardhat + EDR</div>
+    </div>
+  </div>
+
+  <div class="callout callout-tip">
+    <strong>Answer Framework (memorize this):</strong><br>
+    1. Start with <strong>user pain</strong> and the <strong>invariant</strong><br>
+    2. Identify <strong>2-3 constraints</strong><br>
+    3. Propose a <strong>decision mechanism</strong> (not just a decision)<br>
+    4. Say what you'd <strong>measure</strong> and how you'd <strong>learn</strong>
+  </div>
+
+  <div class="callout callout-warn">
+    <strong>Reminders:</strong><br>
+    • Think out loud — they want to see your process<br>
+    • Ask clarifying questions before proposing solutions<br>
+    • Name tradeoffs explicitly: "the tension here is X vs Y"<br>
+    • Don't pitch revenue — Nomic is impact-driven<br>
+    • Ground everything in developer experience, not business metrics
+  </div>
+
+  <h2>Likely Scenario Themes</h2>
+  <div class="card card-accent">
+    <h3>Migration</h3>
+    <p>Hardhat 2→3 migration: what to prioritize, plugin ecosystem breakage, how to sequence the rollout, compatibility layers.</p>
+  </div>
+  <div class="card card-green">
+    <h3>API Lifecycle</h3>
+    <p>EDR moving from internal to external API: what to stabilize first, versioning, deprecation policy, documentation.</p>
+  </div>
+  <div class="card card-orange">
+    <h3>L2 Simulation Scope</h3>
+    <p>Which L2 networks to simulate, when, how. OP Stack vs Arbitrum vs zkSync. Plugin surface vs core.</p>
+  </div>
+  <div class="card card-purple">
+    <h3>Debugging / DX Quality</h3>
+    <p>Stack traces, error messages, Solidity test output as product surface. How to prioritize DX improvements.</p>
+  </div>
+
+  <h2>User Segments (Hardhat/EDR)</h2>
+  <table>
+    <tr><th>Segment</th><th>Job to Be Done</th><th>What They Need Most</th></tr>
+    <tr><td>Solo devs</td><td>Build + test contracts fast</td><td>Fast setup, great errors, minimal config</td></tr>
+    <tr><td>Protocol teams</td><td>Deterministic CI, deep debugging</td><td>Reliable simulation, multi-chain, fork mode</td></tr>
+    <tr><td>Plugin/tooling teams</td><td>Build on top of Hardhat</td><td>Stable extension points, clear API contracts</td></tr>
+    <tr><td>Educators</td><td>Teach Solidity dev</td><td>Simple flows, readable diagnostics</td></tr>
+  </table>
+</div>
+
+<!-- CLARIFY: FRAMEWORK -->
+<div id="clarify-framework" class="section">
+  <h1>① Clarify the Problem</h1>
+  <h2>Framework</h2>
+
+  <div class="callout callout-info">
+    <strong>First 2-3 minutes:</strong> Don't jump to solutions. Ask questions. Restate the problem. Identify who is affected and what the invariant is.
+  </div>
+
+  <h3>Step-by-step</h3>
+  <ol>
+    <li><strong>Restate the problem</strong> in your own words — confirm you understand</li>
+    <li><strong>Ask who is affected</strong> — which user segments feel this pain?</li>
+    <li><strong>Ask what's the invariant</strong> — what must remain true regardless of your solution?</li>
+    <li><strong>Ask what's the timeline</strong> — is this urgent or strategic?</li>
+    <li><strong>Ask what's been tried</strong> — is there prior art or failed attempts?</li>
+  </ol>
+
+  <h3>Template Opening</h3>
+  <blockquote>
+    "Before I propose anything, let me make sure I understand the problem clearly. The core tension here seems to be [X vs Y]. The users most affected are [segment]. And the thing we can't break is [invariant]. Is that right?"
+  </blockquote>
+</div>
+
+<!-- CLARIFY: QUESTIONS -->
+<div id="clarify-questions" class="section">
+  <h1>① Clarify the Problem</h1>
+  <h2>Questions to Ask</h2>
+
+  <div class="card card-accent">
+    <h3>Universal Clarifying Questions</h3>
+    <ul>
+      <li>"Who is the primary user affected by this?"</li>
+      <li>"What's the current behavior vs expected behavior?"</li>
+      <li>"Is this blocking adoption, or is it a quality-of-life issue?"</li>
+      <li>"What's the timeline pressure — is there a release we're targeting?"</li>
+      <li>"Has the team tried anything before? What did we learn?"</li>
+      <li>"Are there ecosystem dependencies (plugins, tooling) that constrain us?"</li>
+    </ul>
+  </div>
+
+  <div class="card card-green">
+    <h3>Hardhat/EDR-Specific Questions</h3>
+    <ul>
+      <li>"Does this affect Hardhat 2, Hardhat 3, or both?"</li>
+      <li>"Is this an EDR-level change or a Hardhat-layer change?"</li>
+      <li>"Would this change any public API surface?"</li>
+      <li>"How does the plugin ecosystem interact with this?"</li>
+      <li>"Is this simulation-specific or does it affect mainnet fork behavior too?"</li>
+    </ul>
+  </div>
+</div>
+
+<!-- CLARIFY: USERS -->
+<div id="clarify-users" class="section">
+  <h1>① Clarify the Problem</h1>
+  <h2>User Segmentation</h2>
+
+  <div class="callout callout-tip">
+    <strong>Always segment first.</strong> Different users experience the same problem differently. Name the segment before proposing a solution.
+  </div>
+
+  <table>
+    <tr><th>Segment</th><th>Scale</th><th>Risk Tolerance</th><th>What Breaks Them</th></tr>
+    <tr><td><strong>Solo devs</strong></td><td>~100K+ (largest)</td><td>Low — switch to Foundry if frustrated</td><td>Setup friction, confusing errors, slow iteration</td></tr>
+    <tr><td><strong>Protocol teams</strong></td><td>~1-5K</td><td>Medium — invested in Hardhat ecosystem</td><td>CI flakiness, simulation inaccuracy, missing L2 support</td></tr>
+    <tr><td><strong>Plugin authors</strong></td><td>~200-500</td><td>Low — API breaks destroy their products</td><td>Breaking API changes, unclear extension points</td></tr>
+    <tr><td><strong>Educators</strong></td><td>~500-2K</td><td>Very low — need stability for curriculum</td><td>Breaking changes mid-semester, confusing output</td></tr>
+  </table>
+
+  <h3>Nomic's Special Constraint</h3>
+  <div class="card card-orange">
+    <p>Nomic is a <strong>non-profit</strong>. Users don't pay. You can't measure success by revenue. Metrics are: <strong>adoption, migration completion, reliability, performance, contributor health.</strong> Impact over revenue.</p>
+  </div>
+</div>
+
+<!-- CLARIFY: INVARIANTS -->
+<div id="clarify-invariants" class="section">
+  <h1>① Clarify the Problem</h1>
+  <h2>Identify Invariants</h2>
+
+  <div class="card card-red">
+    <h3>Things That Must Never Break</h3>
+    <ul>
+      <li><strong>Existing Hardhat 2 projects must keep working</strong> until migration path is clear and tested</li>
+      <li><strong>Published plugin APIs must have deprecation cycles</strong> — no silent breaks</li>
+      <li><strong>Simulation accuracy:</strong> if EDR says a tx succeeds, it must succeed on-chain (or the error must explain why not)</li>
+      <li><strong>CI determinism:</strong> same code + same config = same result, every time</li>
+      <li><strong>Developer trust:</strong> Hardhat's moat is trust. Every breaking change erodes it.</li>
+    </ul>
+  </div>
+
+  <blockquote>
+    "The invariant I'd protect here is [X]. Everything else is negotiable, but if we break [X], we lose developer trust, and that's the one thing we can't buy back."
+  </blockquote>
+</div>
+
+<!-- CONSTRAINTS: TECHNICAL -->
+<div id="constraints-technical" class="section">
+  <h1>② Map Constraints</h1>
+  <h2>Technical Constraints</h2>
+
+  <table>
+    <tr><th>Constraint</th><th>Impact</th><th>How to Reference</th></tr>
+    <tr><td>EDR is Rust; Hardhat is JS/TS</td><td>FFI boundary limits what can change quickly</td><td>"There's a language boundary here — changes in EDR need to be surfaced through the Rust-JS bridge"</td></tr>
+    <tr><td>WASM portability goal</td><td>EDR needs to run in browsers (Remix, etc.)</td><td>"We need to keep the WASM target in mind — heavy native dependencies won't port"</td></tr>
+    <tr><td>Simulated vs forked networks</td><td>Different code paths, different accuracy guarantees</td><td>"Simulation and forking have different fidelity guarantees — we need to be clear about which we're improving"</td></tr>
+    <tr><td>L2 EVM differences</td><td>Each L2 has gas, opcode, and precompile differences</td><td>"L2 simulation isn't just 'run the EVM' — each chain has meaningful differences in gas, precompiles, and state"</td></tr>
+    <tr><td>Plugin ecosystem</td><td>~100s of community plugins depend on Hardhat APIs</td><td>"Any API change has a blast radius across the plugin ecosystem"</td></tr>
+  </table>
+</div>
+
+<!-- CONSTRAINTS: ORG -->
+<div id="constraints-org" class="section">
+  <h1>② Map Constraints</h1>
+  <h2>Organizational Constraints</h2>
+
+  <table>
+    <tr><th>Constraint</th><th>Implication</th></tr>
+    <tr><td>Small team (~20-30 people total at Nomic)</td><td>Can't do everything. Scope is life or death.</td></tr>
+    <tr><td>Non-profit, no revenue pressure</td><td>Impact-driven, but also means no sales team to drive prioritization signals</td></tr>
+    <tr><td>Remote-first, async culture</td><td>Decisions need to be written down and clear. Can't resolve ambiguity in hallway conversations</td></tr>
+    <tr><td>Nomic maintains Hardhat, EDR, Ignition, Slang</td><td>PM must prioritize across multiple products, not just Hardhat</td></tr>
+    <tr><td>Swiss foundation structure</td><td>Mission-driven governance. Long-term thinking over quarters.</td></tr>
+  </table>
+</div>
+
+<!-- CONSTRAINTS: ECOSYSTEM -->
+<div id="constraints-ecosystem" class="section">
+  <h1>② Map Constraints</h1>
+  <h2>Ecosystem / Open Source Constraints</h2>
+
+  <div class="card card-accent">
+    <h3>OSS-Specific Dynamics</h3>
+    <ul>
+      <li><strong>Public by default:</strong> every decision, RFC, and deprecation is visible to the entire Ethereum developer community</li>
+      <li><strong>Community PRs:</strong> need clear contribution guidelines, or community effort is wasted</li>
+      <li><strong>Foundry is the competitor:</strong> developers switch quickly if Hardhat feels slow or broken</li>
+      <li><strong>Plugin authors are unpaid:</strong> breaking their plugins has no SLA or compensation — it's pure trust</li>
+      <li><strong>Ethereum Foundation relationship:</strong> Nomic receives grants; alignment with EF priorities matters</li>
+    </ul>
+  </div>
+
+  <blockquote>
+    "In an open-source project, the community IS the product team. Plugin authors are unpaid co-maintainers. We owe them stability, clear communication, and graceful deprecation."
+  </blockquote>
+</div>
+
+<!-- CONSTRAINTS: TIME -->
+<div id="constraints-time" class="section">
+  <h1>② Map Constraints</h1>
+  <h2>Time & Resources</h2>
+
+  <div class="card card-orange">
+    <h3>Resource Reality Check</h3>
+    <p>When proposing a solution, always gut-check:</p>
+    <ul>
+      <li><strong>How many engineers would this take?</strong> (Nomic is small — 2-3 engineers on Hardhat/EDR is realistic)</li>
+      <li><strong>What does this displace?</strong> (Every "yes" is a "no" to something else)</li>
+      <li><strong>Can this be a community contribution?</strong> (Plugin, not core)</li>
+      <li><strong>What's the maintenance burden?</strong> (Building it is 20% of the cost; maintaining it is 80%)</li>
+    </ul>
+  </div>
+
+  <blockquote>
+    "Given the team size, I'd want to ask: if we do this, what do we stop doing? And is there a way to open this up to community contribution through a plugin API?"
+  </blockquote>
+</div>
+
+<!-- OPTIONS: FRAMEWORK -->
+<div id="options-framework" class="section">
+  <h1>③ Generate Options</h1>
+  <h2>Option Framing</h2>
+
+  <div class="callout callout-info">
+    <strong>Always present 2-3 options.</strong> Never just one answer. Show you can hold multiple solutions in tension.
+  </div>
+
+  <h3>Option Template</h3>
+  <div class="card">
+    <p><strong>Option A:</strong> [Name it — "The Conservative Path"]</p>
+    <ul>
+      <li>What it does</li>
+      <li>Who it serves best</li>
+      <li>What it sacrifices</li>
+      <li>Effort estimate (small/medium/large)</li>
+    </ul>
+  </div>
+
+  <h3>Good Option Archetypes</h3>
+  <table>
+    <tr><th>Archetype</th><th>When to Use</th></tr>
+    <tr><td><strong>Do nothing (with monitoring)</strong></td><td>When the pain is real but the risk of action is higher than the risk of waiting</td></tr>
+    <tr><td><strong>Narrow scope, ship fast</strong></td><td>When you need signal before committing to a big bet</td></tr>
+    <tr><td><strong>Platform primitive</strong></td><td>When the problem is actually several problems, and a lower-level abstraction solves all of them</td></tr>
+    <tr><td><strong>Community-first (plugin/extension)</strong></td><td>When the feature isn't core but the demand is real</td></tr>
+    <tr><td><strong>Full investment</strong></td><td>When the problem is existential and half-measures won't work</td></tr>
+  </table>
+</div>
+
+<!-- OPTIONS: TRADEOFFS -->
+<div id="options-tradeoffs" class="section">
+  <h1>③ Generate Options</h1>
+  <h2>Tradeoff Matrix</h2>
+
+  <div class="callout callout-tip">
+    Draw this on screen if possible. Name the dimensions. Place each option.
+  </div>
+
+  <h3>Common Tradeoff Dimensions for Hardhat/EDR</h3>
+  <table>
+    <tr><th>Dimension A</th><th>vs</th><th>Dimension B</th></tr>
+    <tr><td>Simulation accuracy</td><td>↔</td><td>Performance / speed</td></tr>
+    <tr><td>API stability</td><td>↔</td><td>Feature velocity</td></tr>
+    <tr><td>Core feature</td><td>↔</td><td>Plugin surface</td></tr>
+    <tr><td>Hardhat 3 momentum</td><td>↔</td><td>Hardhat 2 maintenance</td></tr>
+    <tr><td>Multi-chain breadth</td><td>↔</td><td>Single-chain depth</td></tr>
+    <tr><td>Developer simplicity</td><td>↔</td><td>Power-user control</td></tr>
+  </table>
+
+  <blockquote>
+    "The core tension here is [A] vs [B]. Option 1 optimizes for [A] at the cost of [B]. Option 2 does the reverse. My recommendation is Option [X] because for this user segment, [A] matters more right now."
+  </blockquote>
+</div>
+
+<!-- OPTIONS: REVERSIBILITY -->
+<div id="options-reversibility" class="section">
+  <h1>③ Generate Options</h1>
+  <h2>Reversibility Check</h2>
+
+  <div class="card card-red">
+    <h3>Before recommending, ask: "Can we undo this?"</h3>
+    <table>
+      <tr><th>Decision Type</th><th>Reversibility</th><th>Approach</th></tr>
+      <tr><td>Adding a new API method</td><td>Hard to remove (semver)</td><td>Start as experimental/unstable, promote later</td></tr>
+      <tr><td>Deprecating an API</td><td>Irreversible (breaks trust if reversed)</td><td>Long deprecation cycle, migration guide first</td></tr>
+      <tr><td>Adding L2 support</td><td>Moderate (can be behind flag)</td><td>Feature flag or plugin first</td></tr>
+      <tr><td>Changing error format</td><td>Easy (output only)</td><td>Ship it, iterate based on feedback</td></tr>
+      <tr><td>Changing config schema</td><td>Hard (existing projects break)</td><td>Codemods + compat layer + migration guide</td></tr>
+    </table>
+  </div>
+
+  <blockquote>
+    "This is a [one-way/two-way] door decision. For one-way doors, I'd want more data before committing. For two-way doors, I'd rather ship and learn."
+  </blockquote>
+</div>
+
+<!-- DECIDE: CRITERIA -->
+<div id="decide-criteria" class="section">
+  <h1>④ Decide & Justify</h1>
+  <h2>Decision Criteria</h2>
+
+  <div class="card card-accent">
+    <h3>Nomic-Specific Decision Criteria</h3>
+    <p>Weight these when making your recommendation:</p>
+    <ol>
+      <li><strong>Developer trust preservation</strong> — does this maintain or erode trust?</li>
+      <li><strong>Migration safety</strong> — does this make HH2→HH3 safer or riskier?</li>
+      <li><strong>Ecosystem impact</strong> — does this help the Ethereum developer ecosystem broadly?</li>
+      <li><strong>Team sustainability</strong> — can Nomic's small team maintain this long-term?</li>
+      <li><strong>Composability</strong> — does this create primitives others can build on?</li>
+    </ol>
+  </div>
+
+  <blockquote>
+    "My recommendation is [X]. Here's why: it scores highest on developer trust and ecosystem impact, which I believe are the two most important criteria for Nomic given its mission. The cost is [Y], which is acceptable because [Z]."
+  </blockquote>
+</div>
+
+<!-- DECIDE: RECOMMENDATION -->
+<div id="decide-recommendation" class="section">
+  <h1>④ Decide & Justify</h1>
+  <h2>Recommendation Shape</h2>
+
+  <h3>Template</h3>
+  <div class="card card-green">
+    <p><strong>1. State your recommendation clearly:</strong><br>
+    "I'd recommend Option [X]: [one sentence]."</p>
+
+    <p><strong>2. Name what you're optimizing for:</strong><br>
+    "This optimizes for [developer trust / migration safety / etc.]."</p>
+
+    <p><strong>3. Name what you're sacrificing:</strong><br>
+    "The cost is [slower feature velocity / deferred L2 support / etc.]."</p>
+
+    <p><strong>4. Name the exit condition:</strong><br>
+    "We'd revisit this if [adoption drops below X / community feedback indicates Y]."</p>
+
+    <p><strong>5. Name the first milestone:</strong><br>
+    "The first thing I'd ship is [smallest useful increment]."</p>
+  </div>
+</div>
+
+<!-- DECIDE: DISAGREE -->
+<div id="decide-disagree" class="section">
+  <h1>④ Decide & Justify</h1>
+  <h2>When You'd Disagree</h2>
+
+  <div class="callout callout-warn">
+    If the interviewer pushes back on your recommendation, this is a SIGNAL — they want to see how you handle disagreement. Don't cave. Don't be rigid. Engage.
+  </div>
+
+  <h3>Response Pattern</h3>
+  <blockquote>
+    "That's a fair challenge. Let me think about what would change my recommendation... If [condition], then I'd shift toward [alternative]. But if the core constraint is still [invariant], I'd hold my position because [reason]."
+  </blockquote>
+
+  <div class="card card-accent">
+    <h3>Bridge to Your Experience</h3>
+    <p>If they push on a tradeoff, bridge to real experience:</p>
+    <ul>
+      <li><strong>Solo/local-node:</strong> "I've been on the losing side of a product consolidation decision. I advocated for maintaining a lightweight tool independently. Leadership chose consolidation. I executed the decision, but I still believe the two-product strategy was correct. I can hold both truths."</li>
+      <li><strong>Coinbase OAuth:</strong> "At Coinbase, I chose to take on significant scope expansion to own the OAuth infrastructure rather than depend on org migration timelines. It was the right call — but it was risky at the time."</li>
+    </ul>
+  </div>
+</div>
+
+<!-- MEASURE: METRICS -->
+<div id="measure-metrics" class="section">
+  <h1>⑤ Measure & Learn</h1>
+  <h2>Metrics for Hardhat/EDR</h2>
+
+  <div class="callout callout-info">
+    <strong>Remember:</strong> Nomic is a non-profit. No revenue metrics. Impact-driven metrics only.
+  </div>
+
+  <table>
+    <tr><th>Category</th><th>Metric</th><th>Why It Matters</th></tr>
+    <tr><td>Adoption</td><td>npm weekly downloads (hardhat, @nomicfoundation/edr)</td><td>Raw growth signal</td></tr>
+    <tr><td>Adoption</td><td>New project initializations (npx hardhat init)</td><td>New developer onboarding</td></tr>
+    <tr><td>Migration</td><td>HH2→HH3 migration completion rate</td><td>Trust in upgrade path</td></tr>
+    <tr><td>Migration</td><td>Migration-related issue volume</td><td>Friction indicator</td></tr>
+    <tr><td>Reliability</td><td>CI pass rate (internal + community)</td><td>Simulation accuracy</td></tr>
+    <tr><td>Performance</td><td>Test suite execution time (benchmarks)</td><td>Developer velocity</td></tr>
+    <tr><td>Ecosystem</td><td>Active plugin count (HH3-compatible)</td><td>Ecosystem health</td></tr>
+    <tr><td>Ecosystem</td><td>GitHub issues: time-to-first-response</td><td>Community trust</td></tr>
+    <tr><td>Competitor</td><td>Foundry adoption rate (relative)</td><td>Market position</td></tr>
+  </table>
+</div>
+
+<!-- MEASURE: SIGNALS -->
+<div id="measure-signals" class="section">
+  <h1>⑤ Measure & Learn</h1>
+  <h2>Leading Signals</h2>
+
+  <div class="card card-green">
+    <h3>Positive Signals</h3>
+    <ul>
+      <li>Plugin authors updating for HH3 without being asked</li>
+      <li>Community PRs increasing (people investing in the platform)</li>
+      <li>Stack Overflow / Discord questions shifting from "how to set up" to "how to do advanced X"</li>
+      <li>Protocol teams migrating CI from Foundry back to Hardhat</li>
+      <li>EDR being used outside Hardhat (standalone)</li>
+    </ul>
+  </div>
+
+  <div class="card card-red">
+    <h3>Negative Signals</h3>
+    <ul>
+      <li>Plugin authors publicly abandoning HH3 support</li>
+      <li>"Switched to Foundry" tweets increasing</li>
+      <li>Migration guide issues spiking without resolution</li>
+      <li>Same bugs reported repeatedly (not being addressed)</li>
+      <li>Enterprise teams forking Hardhat instead of contributing upstream</li>
+    </ul>
+  </div>
+</div>
+
+<!-- MEASURE: ITERATION -->
+<div id="measure-iteration" class="section">
+  <h1>⑤ Measure & Learn</h1>
+  <h2>Iteration Plan</h2>
+
+  <div class="card card-accent">
+    <h3>How to Close a Recommendation</h3>
+    <blockquote>
+      "Here's how I'd iterate on this decision: Ship the smallest useful increment in [timeframe]. Measure [metric] after [period]. If [success signal], expand scope. If [failure signal], revisit the approach. I'd want a check-in with the team at [milestone] to decide whether to double down or pivot."
+    </blockquote>
+  </div>
+
+  <h3>Iteration Cadence for Nomic</h3>
+  <table>
+    <tr><th>Decision Type</th><th>Ship</th><th>Measure</th><th>Revisit</th></tr>
+    <tr><td>New API surface</td><td>Experimental flag, 2-4 weeks</td><td>Usage + issue volume after 1 month</td><td>Promote to stable or remove at 3 months</td></tr>
+    <tr><td>Migration feature</td><td>Docs + codemod, 1-2 weeks</td><td>Migration completion rate weekly</td><td>Adjust based on top blockers at 2 weeks</td></tr>
+    <tr><td>L2 simulation</td><td>Single chain behind flag, 4-8 weeks</td><td>Accuracy reports + adoption after 2 months</td><td>Expand to next chain or fix accuracy first</td></tr>
+    <tr><td>DX improvement</td><td>Ship immediately</td><td>GitHub issue sentiment</td><td>Continuous</td></tr>
+  </table>
+</div>
+
+<!-- ===== SCENARIO CHEAT SHEETS ===== -->
+
+<!-- MIGRATION -->
+<div id="scenario-migration" class="section">
+  <h1>Scenario: HH2 → HH3 Migration</h1>
+
+  <div class="callout callout-info">
+    <strong>If asked:</strong> "How would you approach the Hardhat 2 to Hardhat 3 migration?"
+  </div>
+
+  <h2>Key Facts</h2>
+  <ul>
+    <li>HH3 is a complete overhaul: Rust-powered (EDR), ESM-first, Solidity tests, new plugin system</li>
+    <li>HH2 has massive install base — can't force-migrate</li>
+    <li>Plugin authors are the critical path — their migration enables user migration</li>
+  </ul>
+
+  <h2>Your Answer Shape</h2>
+  <div class="card card-accent">
+    <p><strong>Invariant:</strong> Existing HH2 projects must continue working until users choose to migrate.</p>
+    <p><strong>Strategy:</strong> Migration is a product, not a chore. Sequence by risk. Offer golden paths.</p>
+    <ol>
+      <li><strong>Phase 1:</strong> Plugin author migration kit — clear API mapping, compat layer, 1:1 support for top 20 plugins</li>
+      <li><strong>Phase 2:</strong> User migration codemod — automated config + import rewrites, compatibility matrix</li>
+      <li><strong>Phase 3:</strong> Soft deprecation of HH2 — security fixes only, nudge in CLI output</li>
+    </ol>
+    <p><strong>Measure:</strong> Migration completion rate (% of top-1000 projects on HH3), plugin compatibility rate, migration-related issue volume.</p>
+  </div>
+
+  <h3>Bridge to Your Experience</h3>
+  <blockquote>
+    "At Coinbase, I led a migration of 45 services to containerized infrastructure. The key lesson was: migration safety is measured by completion rate, not by how fast you deprecate. The same applies here — we need to make HH3 so good that people want to migrate, and make the path so clear that they can."
+  </blockquote>
+</div>
+
+<!-- PLUGIN BREAKAGE -->
+<div id="scenario-plugin-break" class="section">
+  <h1>Scenario: Major Plugin Breaks in HH3</h1>
+
+  <div class="callout callout-info">
+    <strong>If asked:</strong> "A major plugin breaks in Hardhat 3. How do you handle it?"
+  </div>
+
+  <h2>Your Answer Shape</h2>
+  <div class="card card-red">
+    <p><strong>Invariant:</strong> Plugin authors are unpaid co-maintainers. We owe them clear contracts and graceful transitions.</p>
+    <ol>
+      <li><strong>Triage:</strong> Is this a bug in HH3, a missing API, or a plugin-side issue? (Don't assume it's the plugin's fault)</li>
+      <li><strong>If HH3 bug:</strong> Fix it. This is P0. The plugin author found our bug for free.</li>
+      <li><strong>If missing API:</strong> Is the old API intentionally removed or accidentally missing? If intentional, provide migration path. If accidental, add it back as experimental.</li>
+      <li><strong>If plugin-side:</strong> Offer direct support. PR to their repo if appropriate. Public acknowledgment.</li>
+      <li><strong>Communication:</strong> Public issue thread, tagged update, timeline commitment.</li>
+    </ol>
+    <p><strong>Measure:</strong> Time-to-resolution for top plugin breaks. Plugin author sentiment (are they still investing in HH3?).</p>
+  </div>
+</div>
+
+<!-- EDR API -->
+<div id="scenario-edr-api" class="section">
+  <h1>Scenario: EDR External API</h1>
+
+  <div class="callout callout-info">
+    <strong>If asked:</strong> "EDR is currently internal to Hardhat. Should we stabilize it as an external API? How?"
+  </div>
+
+  <h2>Key Facts</h2>
+  <ul>
+    <li>EDR is a Rust library powering Hardhat's simulated networks</li>
+    <li>Currently consumed only from Hardhat (internal API)</li>
+    <li>Roadmap includes WASM portability (browsers, Remix integration)</li>
+    <li>Slang (compiler APIs) could integrate with EDR for runtime + code understanding</li>
+  </ul>
+
+  <h2>Your Answer Shape</h2>
+  <div class="card card-accent">
+    <p><strong>API lifecycle:</strong> Internal → Experimental → Stable</p>
+    <ol>
+      <li><strong>Don't rush to stable.</strong> An API you stabilize too early becomes a maintenance prison.</li>
+      <li><strong>Start with 2-3 design partners</strong> (e.g., Remix team, a major plugin author, an L2 team) — give them experimental access with no stability promise.</li>
+      <li><strong>Learn from usage patterns</strong> — which methods do they actually call? What's missing? What's awkward?</li>
+      <li><strong>Stabilize the subset that's proven</strong> — not the entire API. Stable core + experimental extensions.</li>
+      <li><strong>Version from day 1</strong> — even experimental APIs need semver. Breaking changes are fine, but they need to be intentional and communicated.</li>
+    </ol>
+    <p><strong>Invariant:</strong> Once something is marked stable, it stays stable. That's the contract.</p>
+    <p><strong>Measure:</strong> External consumers (how many?), API usage heatmap (which methods?), breaking change frequency (trending down = ready to stabilize).</p>
+  </div>
+
+  <h3>Bridge to Your Experience</h3>
+  <blockquote>
+    "At Coinbase Node, the API surface was the product. We chose full Ethereum JSON-RPC compliance because it meant zero migration friction for existing developers. For EDR, I'd apply the same principle: make the API feel like something developers already know (Ethereum patterns), so the learning curve is near-zero."
+  </blockquote>
+</div>
+
+<!-- API VERSIONING -->
+<div id="scenario-api-versioning" class="section">
+  <h1>Scenario: API Versioning Strategy</h1>
+
+  <h2>EDR Versioning Approach</h2>
+  <div class="card card-accent">
+    <h3>Three-Tier Model</h3>
+    <table>
+      <tr><th>Tier</th><th>Stability</th><th>SemVer</th><th>Breaking Changes</th></tr>
+      <tr><td><strong>Stable</strong></td><td>Production-ready</td><td>Major version for breaks</td><td>12-month deprecation cycle</td></tr>
+      <tr><td><strong>Experimental</strong></td><td>Works, may change</td><td>Minor version for breaks</td><td>1-month notice</td></tr>
+      <tr><td><strong>Internal</strong></td><td>No guarantees</td><td>N/A</td><td>Anytime</td></tr>
+    </table>
+
+    <h3>Graduation Criteria (Experimental → Stable)</h3>
+    <ul>
+      <li>3+ external consumers using it in production</li>
+      <li>No breaking changes in 3+ months</li>
+      <li>Documentation complete (reference + examples + migration guide)</li>
+      <li>Test coverage > 90% for the API surface</li>
+    </ul>
+  </div>
+</div>
+
+<!-- L2 SIMULATION -->
+<div id="scenario-l2" class="section">
+  <h1>Scenario: L2 Simulation Scope</h1>
+
+  <div class="callout callout-info">
+    <strong>If asked:</strong> "Should we add L2 simulation for Arbitrum, or stabilize OP Stack first?"
+  </div>
+
+  <h2>Your Answer Shape</h2>
+  <div class="card card-accent">
+    <p><strong>Start with the user:</strong> Who is deploying to Arbitrum that can't use Hardhat today? What are they doing instead?</p>
+
+    <p><strong>My default recommendation:</strong> Stabilize OP Stack first.</p>
+    <ol>
+      <li><strong>Depth over breadth:</strong> One chain simulated accurately is more valuable than two chains simulated poorly</li>
+      <li><strong>OP Stack learnings transfer:</strong> The architecture for L2 simulation (gas overrides, precompiles, state differences) is reusable for Arbitrum</li>
+      <li><strong>Plugin path for Arbitrum:</strong> If the L2 simulation architecture is clean, Arbitrum support can be a community plugin before it's in core</li>
+      <li><strong>Measure demand:</strong> Track GitHub issues and community requests. If Arbitrum demand outpaces OP Stack demand, revisit.</li>
+    </ol>
+
+    <p><strong>Counter-argument I'd take seriously:</strong> If a major Arbitrum protocol team offers to co-develop and maintain Arbitrum support, that changes the calculus — it's not Nomic headcount, it's community contribution with a committed maintainer.</p>
+  </div>
+</div>
+
+<!-- MULTICHAIN -->
+<div id="scenario-multichain" class="section">
+  <h1>Scenario: Multi-Chain Strategy</h1>
+
+  <h2>Framework</h2>
+  <div class="card card-accent">
+    <h3>Three-Layer Architecture for Multi-Chain</h3>
+    <table>
+      <tr><th>Layer</th><th>What It Does</th><th>Who Owns It</th></tr>
+      <tr><td><strong>Core EVM simulation</strong></td><td>Base EVM execution (shared across all chains)</td><td>Nomic (EDR core)</td></tr>
+      <tr><td><strong>Chain-specific overrides</strong></td><td>Gas model, precompiles, opcodes, state diffs</td><td>Nomic (for core chains) + community (for others)</td></tr>
+      <tr><td><strong>Chain plugins</strong></td><td>High-level chain config, deployment helpers</td><td>Community / chain teams</td></tr>
+    </table>
+
+    <p><strong>Sequence:</strong> Build the override architecture well. Then adding new chains becomes config, not code.</p>
+  </div>
+</div>
+
+<!-- DEBUGGING -->
+<div id="scenario-debugging" class="section">
+  <h1>Scenario: Error & Debugging Quality</h1>
+
+  <div class="callout callout-info">
+    <strong>If asked:</strong> "How would you improve Hardhat's debugging experience?"
+  </div>
+
+  <h2>Your Answer Shape</h2>
+  <div class="card card-accent">
+    <p><strong>Thesis:</strong> Error messages are the most-read documentation. Stack traces are product surface.</p>
+    <ol>
+      <li><strong>Audit the top 20 error messages</strong> — sort by frequency from telemetry/issues. Rewrite the worst ones.</li>
+      <li><strong>Every error should answer three questions:</strong> What happened? Why? What should I do next?</li>
+      <li><strong>Solidity stack traces via EDR + Slang:</strong> This is the killer integration — runtime error (EDR) + source mapping (Slang) = Solidity-native stack traces with variable values. This is what Foundry can't do as well.</li>
+      <li><strong>Structured error output:</strong> Machine-readable errors for IDE integration (VS Code, Cursor). Separate human-readable and machine-readable output.</li>
+    </ol>
+    <p><strong>Measure:</strong> "Stuck developer" metric — how many developers hit an error and give up (close terminal without retry)? Reduce this.</p>
+  </div>
+</div>
+
+<!-- DX -->
+<div id="scenario-dx" class="section">
+  <h1>Scenario: Developer Experience</h1>
+
+  <h2>DX Principles for Hardhat/EDR</h2>
+  <div class="card card-green">
+    <ol>
+      <li><strong>Fast feedback loops:</strong> Compile + test in < 5 seconds for small projects</li>
+      <li><strong>Helpful errors:</strong> Every error is a teaching moment (see Elm compiler as gold standard)</li>
+      <li><strong>Zero-config start:</strong> <code>npx hardhat init</code> should produce a working project with tests in < 60 seconds</li>
+      <li><strong>Progressive complexity:</strong> Simple things are simple. Complex things are possible. Don't make simple things complex.</li>
+      <li><strong>Predictable behavior:</strong> Same input = same output. No flaky simulations. No "works on my machine."</li>
+    </ol>
+  </div>
+
+  <h3>Bridge to Your Experience</h3>
+  <blockquote>
+    "At Hiero Solo, I proposed browser playground, instant endpoint generation, and sample code packages — all designed to reduce time-to-first-successful-call. The same thinking applies to Hardhat: the first 5 minutes determine whether a developer stays or switches to Foundry."
+  </blockquote>
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-interview -->
+
+
+<!-- ================================================================== -->
+<!-- TAB 2: WALKTHROUGH REFERENCE (Part 1)                               -->
+<!-- ================================================================== -->
+<div id="tab-walkthrough" class="tab-content">
+<div class="page-layout">
+<div class="main-content" style="max-width: 1000px; margin: 0 auto;">
+
+  <h1>Part 1: Project Walkthrough — Quick Reference</h1>
+  <p class="subtitle">8-minute walkthrough of Coinbase Node + Hiero Solo. Use as a teleprompter.</p>
+
+  <div class="quick-ref">
+    <div class="quick-ref-item">
+      <div class="label">Time Target</div>
+      <div class="value">8 minutes max</div>
+    </div>
+    <div class="quick-ref-item">
+      <div class="label">Structure</div>
+      <div class="value">Context → Problem → Role → Strategy → Tradeoffs → Outcomes</div>
+    </div>
+    <div class="quick-ref-item">
+      <div class="label">Lead With</div>
+      <div class="value">Coinbase Node (strongest 0→1)</div>
+    </div>
+  </div>
+
+  <!-- Coinbase Node -->
+  <h2>Coinbase Node (5 min)</h2>
+
+  <div class="collapse-header open" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> Context & Problem (1 min)
+  </div>
+  <div class="collapse-body open">
+    <ul>
+      <li>Coinbase expanding into developer platform. Node was 1 of 3 org pillars.</li>
+      <li>No self-serve Ethereum RPC — internal teams solving same problem independently.</li>
+      <li>External devs had to run own nodes or use Alchemy/Infura.</li>
+      <li>0→1: product didn't exist.</li>
+    </ul>
+  </div>
+
+  <div class="collapse-header" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> My Role & Key Decisions (2 min)
+  </div>
+  <div class="collapse-body">
+    <ul>
+      <li><strong>Role:</strong> DRI / sole PM-TPM. Owned product definition, cross-functional alignment, launch execution.</li>
+      <li><strong>OAuth decision:</strong> Existing OAuth in monorepo, org migrating to containers. I chose to own building new containerized OAuth with KYC/KYB. Significant scope expansion but de-risked timeline. Security team friction → escalated via top-3 pillar status.</li>
+      <li><strong>Dual-persona onboarding:</strong> Enterprise infra consumers AND first-time web2 devs. Built: browser playground, instant endpoint generation, network selection, sample code (curl, JS, Node.js).</li>
+      <li><strong>Partners:</strong> Wallet-as-a-Service (closest collaborator), Security, Infrastructure, DevRel.</li>
+    </ul>
+  </div>
+
+  <div class="collapse-header" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> Strategy & Product Shape (1 min)
+  </div>
+  <div class="collapse-body">
+    <ul>
+      <li>Start narrow: Ethereum-focused, full JSON-RPC compliance (zero migration friction).</li>
+      <li>Three method categories: Core EVM, Paymaster, Wallet History.</li>
+      <li>Generous free tier: 10M billing units/month, $0.50/M after.</li>
+      <li>~50 req/sec rate limit. ethers.js / viem compatible.</li>
+    </ul>
+  </div>
+
+  <div class="collapse-header" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> Outcomes & Lessons (1 min)
+  </div>
+  <div class="collapse-body">
+    <ul>
+      <li>March–October 2022: Architecture → alpha → internal beta → external beta → GA.</li>
+      <li>3 engineering teams: Platform/API, Infrastructure/Nodes, Identity/Billing.</li>
+      <li>Product live today; Jan 2026 requires payment method (maturity signal).</li>
+      <li><strong>Lesson:</strong> "API surface is the product." Own hard infra decisions early. Serve hardest persona first.</li>
+    </ul>
+  </div>
+
+  <!-- Hiero Solo -->
+  <h2>Hiero Solo (brief mention, 2 min)</h2>
+
+  <div class="collapse-header" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> Context & Role
+  </div>
+  <div class="collapse-body">
+    <ul>
+      <li>Sole PM/TPM for Solo — official CLI for deploying Hiero (Hashgraph) test networks.</li>
+      <li>Open-source, K8s-native, Helm-orchestrated. Full stack: consensus nodes, mirror node, JSON-RPC relay.</li>
+      <li>5 personas: Hardhat testers, enterprise simulators, network operators, students, auditors.</li>
+    </ul>
+  </div>
+
+  <div class="collapse-header" onclick="toggleCollapse(this)">
+    <span class="ch-arrow">▶</span> The local-node Decision (key story)
+  </div>
+  <div class="collapse-body">
+    <div class="card card-orange">
+      <p><strong>Tension:</strong> Solo (K8s, 12GB RAM, 5-10 min) vs local-node (Docker Compose, 4GB, 1-3 min).</p>
+      <p><strong>My recommendation:</strong> Maintain local-node independently — fast cold start for CI and Hardhat testers. Two products, one installer.</p>
+      <p><strong>Leadership's decision:</strong> Consolidate around Solo.</p>
+      <p><strong>Consequence:</strong> Higher barrier for fastest-growing segment (testers, CI).</p>
+      <p><strong>Why I tell this story:</strong> I can articulate the tradeoff, accept the decision, and still advocate for my position. That's product leadership.</p>
+    </div>
+  </div>
+
+  <h2>Bridge to Nomic</h2>
+  <div class="card card-accent">
+    <ul>
+      <li>Same pattern: developer platform where the interface IS the product</li>
+      <li>Same challenge: serving both sophisticated and beginner developers</li>
+      <li>Same skills: 0→1 scoping, cross-team alignment, reliability as north star, API lifecycle</li>
+      <li>Hardhat + EDR = the next version of this exact problem</li>
+    </ul>
+  </div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-walkthrough -->
+
+
+<!-- ================================================================== -->
+<!-- TAB 3: AI + HARDHAT/EDR ROADMAP                                     -->
+<!-- ================================================================== -->
+<div id="tab-roadmap" class="tab-content">
+<div class="page-layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-title">AI Roadmap</div>
+
+  <div class="tree-node">
+    <div class="tree-label active" onclick="showSection('ai-overview'); setActive(this)">
+      <span class="icon">◉</span> Thesis & Overview
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">🔌</span> MCP Integration
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('ai-mcp-what'); setActiveLeaf(this)">What is MCP</div>
+      <div class="tree-leaf" onclick="showSection('ai-mcp-hardhat'); setActiveLeaf(this)">Hardhat MCP Server</div>
+      <div class="tree-leaf" onclick="showSection('ai-mcp-edr'); setActiveLeaf(this)">EDR as MCP Provider</div>
+      <div class="tree-leaf" onclick="showSection('ai-mcp-tradeoffs'); setActiveLeaf(this)">Tradeoffs</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">🧩</span> Skills & Registries
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('ai-skills-what'); setActiveLeaf(this)">Skill Model</div>
+      <div class="tree-leaf" onclick="showSection('ai-skills-hardhat'); setActiveLeaf(this)">Hardhat Skills</div>
+      <div class="tree-leaf" onclick="showSection('ai-skills-registry'); setActiveLeaf(this)">Skill Registries</div>
+      <div class="tree-leaf" onclick="showSection('ai-skills-composition'); setActiveLeaf(this)">Skill Composition</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">🤖</span> Agent Integrations
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('ai-agents-landscape'); setActiveLeaf(this)">Agent Landscape</div>
+      <div class="tree-leaf" onclick="showSection('ai-agents-devin'); setActiveLeaf(this)">Devin / Codegen</div>
+      <div class="tree-leaf" onclick="showSection('ai-agents-ralph'); setActiveLeaf(this)">Ralph / OpenClaw</div>
+      <div class="tree-leaf" onclick="showSection('ai-agents-audit'); setActiveLeaf(this)">AI Auditing</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="toggleTree(this)">
+      <span class="arrow">▶</span>
+      <span class="icon">🗺️</span> Phased Roadmap
+    </div>
+    <div class="tree-children">
+      <div class="tree-leaf" onclick="showSection('ai-roadmap-p1'); setActiveLeaf(this)">Phase 1: Foundation</div>
+      <div class="tree-leaf" onclick="showSection('ai-roadmap-p2'); setActiveLeaf(this)">Phase 2: Skills</div>
+      <div class="tree-leaf" onclick="showSection('ai-roadmap-p3'); setActiveLeaf(this)">Phase 3: Agents</div>
+      <div class="tree-leaf" onclick="showSection('ai-roadmap-p4'); setActiveLeaf(this)">Phase 4: Ecosystem</div>
+    </div>
+  </div>
+
+  <div class="tree-node">
+    <div class="tree-label" onclick="showSection('ai-risks'); setActive(this)">
+      <span class="icon">⚠</span> Risks & Open Questions
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+<!-- AI OVERVIEW -->
+<div id="ai-overview" class="section active">
+  <h1>AI Integration Roadmap: Hardhat + EDR</h1>
+  <p class="subtitle">Future proposals for integrating AI capabilities with Ethereum developer tooling</p>
+
+  <div class="callout callout-tip" style="border-color: var(--accent-teal);">
+    <strong>Core Thesis:</strong> Hardhat + EDR should become the <strong>execution substrate</strong> that AI coding agents use to write, test, deploy, and audit smart contracts. The value isn't building an AI — it's making Hardhat the best tool for AIs to use.
+  </div>
+
+  <h2>Why This Matters Now</h2>
+  <div class="card card-teal">
+    <ul>
+      <li><strong>AI coding agents are here:</strong> Devin, Claude Code, Cursor, Copilot, Ralph, OpenClaw — all generating Solidity code. None have deep integration with Ethereum development environments.</li>
+      <li><strong>MCP is the standard:</strong> Model Context Protocol (Anthropic) is becoming the interface between AI agents and developer tools. First-movers get ecosystem lock-in.</li>
+      <li><strong>Smart contract testing is the bottleneck:</strong> AI can write contracts fast. Testing, debugging, and verifying contracts is where humans (and tools) are still needed.</li>
+      <li><strong>Nomic's position:</strong> Hardhat is the most-used Ethereum development tool. EDR is the simulation engine. Slang is the compiler API. Together, they could be the AI-native Ethereum development stack.</li>
+    </ul>
+  </div>
+
+  <h2>Strategic Framework</h2>
+  <table>
+    <tr><th>Layer</th><th>What Hardhat Provides</th><th>AI Integration Point</th></tr>
+    <tr><td><strong>Execution</strong></td><td>EDR simulated networks</td><td>MCP tools for deploy, test, fork, inspect</td></tr>
+    <tr><td><strong>Understanding</strong></td><td>Slang compiler APIs</td><td>Code analysis, vulnerability detection, refactoring</td></tr>
+    <tr><td><strong>Workflow</strong></td><td>Hardhat tasks + plugins</td><td>Skills registry, composable agent actions</td></tr>
+    <tr><td><strong>Verification</strong></td><td>Test framework + coverage</td><td>AI-generated test suites, mutation testing, formal verification assistance</td></tr>
+  </table>
+</div>
+
+<!-- MCP: WHAT -->
+<div id="ai-mcp-what" class="section">
+  <h1>MCP Integration</h1>
+  <h2>What is Model Context Protocol</h2>
+
+  <div class="card card-teal">
+    <p><strong>MCP (Model Context Protocol)</strong> is an open standard (from Anthropic) that defines how AI models interact with external tools and data sources. Think of it as "USB-C for AI tools" — a standard interface so any AI agent can use any tool.</p>
+
+    <h3>Key Concepts</h3>
+    <table>
+      <tr><th>Concept</th><th>What It Is</th><th>Hardhat Analogy</th></tr>
+      <tr><td><strong>MCP Server</strong></td><td>A tool that exposes capabilities to AI agents</td><td>Hardhat as an MCP server exposes compile, test, deploy, fork</td></tr>
+      <tr><td><strong>MCP Client</strong></td><td>An AI agent that consumes tools</td><td>Claude Code, Devin, Cursor connecting to Hardhat</td></tr>
+      <tr><td><strong>Tools</strong></td><td>Individual actions an agent can take</td><td><code>hardhat_compile</code>, <code>hardhat_test</code>, <code>edr_fork</code></td></tr>
+      <tr><td><strong>Resources</strong></td><td>Data the agent can read</td><td>Contract ABIs, test results, coverage reports</td></tr>
+      <tr><td><strong>Prompts</strong></td><td>Suggested interaction patterns</td><td>"Audit this contract", "Write tests for this function"</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- MCP: HARDHAT -->
+<div id="ai-mcp-hardhat" class="section">
+  <h1>MCP Integration</h1>
+  <h2>Hardhat MCP Server</h2>
+
+  <div class="card card-teal">
+    <h3>Proposed Tool Surface</h3>
+    <table>
+      <tr><th>Tool</th><th>Description</th><th>Input</th><th>Output</th></tr>
+      <tr><td><code>hardhat_compile</code></td><td>Compile Solidity contracts</td><td>Source paths, compiler settings</td><td>ABIs, bytecode, errors with source mapping</td></tr>
+      <tr><td><code>hardhat_test</code></td><td>Run test suite</td><td>Test files, filter patterns</td><td>Pass/fail, gas usage, coverage, stack traces</td></tr>
+      <tr><td><code>hardhat_deploy</code></td><td>Deploy via Ignition</td><td>Module, network, params</td><td>Addresses, tx hashes, verification status</td></tr>
+      <tr><td><code>edr_fork</code></td><td>Fork a network at block</td><td>RPC URL, block number</td><td>Fork endpoint, pre-loaded state</td></tr>
+      <tr><td><code>edr_snapshot</code></td><td>Save/restore network state</td><td>Snapshot ID</td><td>State snapshot for deterministic testing</td></tr>
+      <tr><td><code>edr_trace</code></td><td>Trace a transaction</td><td>Tx hash or call data</td><td>Full execution trace with Solidity source mapping</td></tr>
+      <tr><td><code>slang_analyze</code></td><td>Static analysis via Slang</td><td>Contract source</td><td>CST, control flow, vulnerability hints</td></tr>
+      <tr><td><code>hardhat_coverage</code></td><td>Generate coverage report</td><td>Test filter</td><td>Line/branch/function coverage per contract</td></tr>
+    </table>
+  </div>
+
+  <h3>Why This Is Powerful</h3>
+  <div class="card card-accent">
+    <p>An AI agent with these tools can:</p>
+    <ol>
+      <li>Read a contract → <code>slang_analyze</code> to understand it</li>
+      <li>Write tests → <code>hardhat_test</code> to validate</li>
+      <li>Fork mainnet → <code>edr_fork</code> to test against real state</li>
+      <li>Trace failures → <code>edr_trace</code> to debug</li>
+      <li>Deploy → <code>hardhat_deploy</code> to ship</li>
+    </ol>
+    <p>This is a full development loop without the agent needing to understand Hardhat internals. The MCP interface IS the product.</p>
+  </div>
+</div>
+
+<!-- MCP: EDR -->
+<div id="ai-mcp-edr" class="section">
+  <h1>MCP Integration</h1>
+  <h2>EDR as MCP Provider</h2>
+
+  <div class="card card-teal">
+    <h3>EDR-Specific MCP Capabilities</h3>
+    <p>EDR's simulation engine is uniquely valuable for AI agents because it provides <strong>instant, free, deterministic execution</strong>:</p>
+
+    <table>
+      <tr><th>Capability</th><th>AI Agent Use Case</th></tr>
+      <tr><td><strong>Instant simulation</strong></td><td>AI can run 100s of test scenarios per second without gas costs</td></tr>
+      <tr><td><strong>State snapshots</strong></td><td>AI can checkpoint state before risky operations, rollback on failure</td></tr>
+      <tr><td><strong>Execution traces</strong></td><td>AI can understand exactly what a transaction does before recommending it</td></tr>
+      <tr><td><strong>Time/block manipulation</strong></td><td>AI can test time-dependent logic (vesting, governance timelocks)</td></tr>
+      <tr><td><strong>Account impersonation</strong></td><td>AI can simulate "what if whale X does Y" scenarios</td></tr>
+      <tr><td><strong>L2 simulation</strong></td><td>AI can test cross-chain interactions locally</td></tr>
+    </table>
+
+    <h3>WASM Portability Unlocks Browser AI</h3>
+    <p>If EDR compiles to WASM, AI agents running in browsers (Cursor, web-based IDEs) can use EDR directly — no local install needed. This dramatically lowers the barrier for AI-assisted Solidity development.</p>
+  </div>
+</div>
+
+<!-- MCP: TRADEOFFS -->
+<div id="ai-mcp-tradeoffs" class="section">
+  <h1>MCP Integration</h1>
+  <h2>Tradeoffs</h2>
+
+  <table>
+    <tr><th>Tension</th><th>Option A</th><th>Option B</th><th>Recommendation</th></tr>
+    <tr><td>MCP standard vs custom protocol</td><td>Adopt MCP (interoperable, ecosystem momentum)</td><td>Custom protocol (optimized for Hardhat specifics)</td><td><strong>MCP</strong> — interoperability wins; custom can layer on top</td></tr>
+    <tr><td>Thin MCP wrapper vs deep integration</td><td>Wrap existing CLI commands as MCP tools</td><td>Build MCP-native tool implementations in EDR</td><td><strong>Start thin, go deep</strong> — wrap CLI first for fast value, then optimize hot paths with native EDR integration</td></tr>
+    <tr><td>All tools public vs gated</td><td>Expose everything (maximum agent capability)</td><td>Curate tool set (prevent misuse, simpler surface)</td><td><strong>Curated + experimental</strong> — stable core tools + experimental tools behind flags</td></tr>
+    <tr><td>Nomic maintains MCP server vs community</td><td>Official Nomic MCP server</td><td>Community-maintained MCP server</td><td><strong>Official</strong> — MCP is the interface; interfaces need to be first-party</td></tr>
+  </table>
+</div>
+
+<!-- SKILLS: WHAT -->
+<div id="ai-skills-what" class="section">
+  <h1>Skills & Registries</h1>
+  <h2>The Skill Model</h2>
+
+  <div class="card card-purple">
+    <p><strong>Skills</strong> are composable, reusable units of AI agent capability. Think of them as "recipes" — a skill defines a multi-step workflow an AI agent can execute using available tools.</p>
+
+    <h3>Skill vs Tool</h3>
+    <table>
+      <tr><th>Concept</th><th>Granularity</th><th>Example</th></tr>
+      <tr><td><strong>Tool</strong> (MCP)</td><td>Single atomic action</td><td><code>hardhat_compile</code> — compile contracts</td></tr>
+      <tr><td><strong>Skill</strong></td><td>Multi-step workflow</td><td>"Audit a contract" = analyze + write tests + check coverage + report findings</td></tr>
+    </table>
+
+    <h3>Skill Definition (conceptual)</h3>
+    <pre><code>{
+  "name": "audit-contract",
+  "description": "Full security audit of a Solidity contract",
+  "required_tools": ["slang_analyze", "hardhat_test", "hardhat_coverage", "edr_trace"],
+  "steps": [
+    "Analyze contract with slang_analyze for known patterns",
+    "Generate edge-case tests targeting identified risks",
+    "Run tests with coverage to verify all paths exercised",
+    "Trace failing scenarios for root cause analysis",
+    "Produce structured audit report"
+  ],
+  "output_schema": { "findings": [...], "severity": [...], "coverage": "%" }
+}</code></pre>
+  </div>
+</div>
+
+<!-- SKILLS: HARDHAT -->
+<div id="ai-skills-hardhat" class="section">
+  <h1>Skills & Registries</h1>
+  <h2>Hardhat-Specific Skills</h2>
+
+  <h3>Proposed Skill Catalog</h3>
+  <table>
+    <tr><th>Skill</th><th>Description</th><th>Tools Used</th><th>Who Benefits</th></tr>
+    <tr><td><strong>audit-contract</strong></td><td>Security audit with findings report</td><td>slang_analyze, hardhat_test, edr_trace</td><td>Auditors, protocol teams</td></tr>
+    <tr><td><strong>write-tests</strong></td><td>Generate test suite for a contract</td><td>slang_analyze, hardhat_test, hardhat_coverage</td><td>Solo devs, protocol teams</td></tr>
+    <tr><td><strong>optimize-gas</strong></td><td>Identify and fix gas inefficiencies</td><td>hardhat_test (gas reports), edr_trace, slang_analyze</td><td>Protocol teams, DeFi devs</td></tr>
+    <tr><td><strong>migrate-hh2-to-hh3</strong></td><td>Automated migration assistance</td><td>slang_analyze (parse config), file edits</td><td>All HH2 users</td></tr>
+    <tr><td><strong>fork-and-test</strong></td><td>Fork mainnet, replay scenario, report</td><td>edr_fork, hardhat_test, edr_trace</td><td>DeFi teams, MEV researchers</td></tr>
+    <tr><td><strong>deploy-and-verify</strong></td><td>Deploy + verify on block explorer</td><td>hardhat_deploy, hardhat_verify</td><td>All deployers</td></tr>
+    <tr><td><strong>upgrade-check</strong></td><td>Validate proxy upgrade safety</td><td>slang_analyze (storage layout), hardhat_test</td><td>Protocol teams</td></tr>
+  </table>
+</div>
+
+<!-- SKILLS: REGISTRY -->
+<div id="ai-skills-registry" class="section">
+  <h1>Skills & Registries</h1>
+  <h2>Skill Registries</h2>
+
+  <div class="card card-purple">
+    <h3>What is a Skill Registry?</h3>
+    <p>A <strong>skill registry</strong> is a discoverable catalog of skills that AI agents can browse, install, and execute. Think npm for AI agent capabilities.</p>
+
+    <h3>Registry Architecture</h3>
+    <pre><code>Agent (Claude Code, Devin, etc.)
+  → Queries skill registry: "I need to audit a Solidity contract"
+  → Registry returns: audit-contract skill definition
+  → Agent reads required tools: [slang_analyze, hardhat_test, ...]
+  → Agent connects to Hardhat MCP server
+  → Agent executes skill steps using MCP tools
+  → Agent returns structured output</code></pre>
+
+    <h3>Registry Tiers</h3>
+    <table>
+      <tr><th>Tier</th><th>Source</th><th>Trust Level</th><th>Example</th></tr>
+      <tr><td><strong>Official</strong></td><td>Nomic Foundation</td><td>Fully trusted</td><td>Core audit, test generation, migration skills</td></tr>
+      <tr><td><strong>Verified</strong></td><td>Vetted community (plugin authors)</td><td>Code-reviewed</td><td>Chain-specific skills, specialized analysis</td></tr>
+      <tr><td><strong>Community</strong></td><td>Anyone</td><td>Use at own risk</td><td>Experimental skills, niche use cases</td></tr>
+    </table>
+
+    <h3>Why Nomic Should Own This</h3>
+    <ul>
+      <li><strong>Platform lock-in:</strong> If Hardhat's skill registry becomes the standard for Ethereum AI tooling, every agent needs Hardhat</li>
+      <li><strong>Quality control:</strong> Bad AI skills (hallucinated audits, wrong gas estimates) damage the Ethereum ecosystem. Curation matters.</li>
+      <li><strong>Network effects:</strong> More skills → more agent users → more skill authors → more skills</li>
+    </ul>
+  </div>
+</div>
+
+<!-- SKILLS: COMPOSITION -->
+<div id="ai-skills-composition" class="section">
+  <h1>Skills & Registries</h1>
+  <h2>Skill Composition</h2>
+
+  <div class="card card-purple">
+    <h3>Composing Skills into Workflows</h3>
+    <p>Skills should be composable — an agent should be able to chain skills into complex workflows:</p>
+
+    <pre><code>Workflow: "Full Development Cycle"
+  1. write-tests (from spec/NatSpec)
+  2. audit-contract (find vulnerabilities)
+  3. optimize-gas (reduce costs)
+  4. fork-and-test (validate against mainnet state)
+  5. deploy-and-verify (ship to testnet)
+  6. upgrade-check (if proxy pattern)</code></pre>
+
+    <h3>Composition Rules</h3>
+    <ul>
+      <li><strong>Output of one skill = input of next:</strong> Skills define input/output schemas; composition validates compatibility</li>
+      <li><strong>Human checkpoints:</strong> Some compositions should pause for human review (before deploy, after audit findings)</li>
+      <li><strong>Parallel execution:</strong> Independent skills (audit + gas optimization) can run simultaneously</li>
+      <li><strong>Failure handling:</strong> If a skill fails, the agent should understand why (structured errors) and decide whether to retry, skip, or escalate</li>
+    </ul>
+  </div>
+</div>
+
+<!-- AGENTS: LANDSCAPE -->
+<div id="ai-agents-landscape" class="section">
+  <h1>Agent Integrations</h1>
+  <h2>Agent Landscape</h2>
+
+  <div class="card card-teal">
+    <h3>AI Coding Agents & Hardhat</h3>
+    <table>
+      <tr><th>Agent</th><th>Type</th><th>Hardhat Integration Opportunity</th></tr>
+      <tr><td><strong>Claude Code</strong></td><td>General coding agent (Anthropic)</td><td>MCP server connection, Hardhat skills for Solidity development</td></tr>
+      <tr><td><strong>Devin</strong></td><td>Autonomous software engineer (Cognition)</td><td>Full development loop: write → test → deploy using Hardhat MCP tools</td></tr>
+      <tr><td><strong>Cursor</strong></td><td>AI-powered IDE</td><td>Inline Hardhat integration via MCP, EDR WASM for in-browser simulation</td></tr>
+      <tr><td><strong>Ralph</strong></td><td>Web3-native AI agent</td><td>Specialized Solidity skills, on-chain interaction via Hardhat fork mode</td></tr>
+      <tr><td><strong>OpenClaw</strong></td><td>Open-source AI agent framework</td><td>Plugin architecture for Hardhat skill integration</td></tr>
+      <tr><td><strong>Copilot</strong></td><td>Code completion (GitHub)</td><td>Context from Hardhat project structure, test results, coverage</td></tr>
+    </table>
+  </div>
+
+  <h3>Nomic's Role: Tool Provider, Not Agent Builder</h3>
+  <div class="callout callout-info">
+    <strong>Key insight:</strong> Nomic should NOT build an AI agent. Nomic should make Hardhat the best tool that ALL AI agents can use. The MCP server + skill registry strategy accomplishes this without Nomic competing in the agent space.
+  </div>
+</div>
+
+<!-- AGENTS: DEVIN -->
+<div id="ai-agents-devin" class="section">
+  <h1>Agent Integrations</h1>
+  <h2>Devin / Autonomous Codegen Agents</h2>
+
+  <div class="card card-teal">
+    <h3>Integration Vision</h3>
+    <p>An autonomous agent like Devin, given a task like "Build an ERC-4626 vault with fee mechanism," could:</p>
+
+    <ol>
+      <li><code>hardhat_compile</code> — verify the generated contract compiles</li>
+      <li><code>slang_analyze</code> — check for known vulnerability patterns</li>
+      <li><code>hardhat_test</code> — run generated tests, iterate until passing</li>
+      <li><code>edr_fork</code> — fork mainnet to test integration with real DeFi protocols</li>
+      <li><code>hardhat_coverage</code> — ensure >95% coverage</li>
+      <li><code>edr_trace</code> — trace edge cases for gas optimization</li>
+      <li><code>hardhat_deploy</code> — deploy to testnet for human review</li>
+    </ol>
+
+    <p><strong>What makes Hardhat unique here:</strong> EDR's simulation speed means an agent can try 100s of approaches in seconds. No gas costs. No network latency. Instant feedback.</p>
+  </div>
+
+  <h3>Requirements for This to Work</h3>
+  <table>
+    <tr><th>Requirement</th><th>Current State</th><th>Gap</th></tr>
+    <tr><td>Structured error output</td><td>Human-readable errors</td><td>Need machine-readable errors with fix suggestions</td></tr>
+    <tr><td>Deterministic execution</td><td>Mostly deterministic</td><td>Edge cases in fork mode with network dependencies</td></tr>
+    <tr><td>Fast feedback loop</td><td>EDR is fast (Rust)</td><td>Need sub-second compile+test for single contracts</td></tr>
+    <tr><td>MCP interface</td><td>Does not exist</td><td>Need to build Hardhat MCP server</td></tr>
+  </table>
+</div>
+
+<!-- AGENTS: RALPH -->
+<div id="ai-agents-ralph" class="section">
+  <h1>Agent Integrations</h1>
+  <h2>Ralph / OpenClaw / Web3-Native Agents</h2>
+
+  <div class="card card-teal">
+    <h3>Web3-Specific Agent Opportunities</h3>
+    <p>Web3-native agents have domain-specific needs that Hardhat can serve uniquely:</p>
+
+    <table>
+      <tr><th>Agent Need</th><th>Hardhat/EDR Capability</th></tr>
+      <tr><td>Simulate transaction before signing</td><td><code>edr_fork</code> + <code>edr_trace</code> — full simulation of any tx against current state</td></tr>
+      <tr><td>Analyze contract before interaction</td><td><code>slang_analyze</code> — extract functions, events, storage layout, known patterns</td></tr>
+      <tr><td>Test governance proposals</td><td><code>edr_fork</code> + time manipulation — simulate proposal execution with timelocks</td></tr>
+      <tr><td>MEV analysis</td><td><code>edr_fork</code> + account impersonation — simulate sandwich attacks, flashloan scenarios</td></tr>
+      <tr><td>Cross-chain simulation</td><td>Multi-network EDR — simulate L1→L2 message passing</td></tr>
+    </table>
+
+    <h3>OpenClaw Integration Pattern</h3>
+    <pre><code>// OpenClaw plugin for Hardhat
+export const hardhatPlugin = {
+  name: "hardhat-edr",
+  tools: importFromMCP("hardhat-mcp-server"),
+  skills: importFromRegistry("hardhat-skill-registry"),
+  configure: (config) => ({
+    rpcUrl: config.edrEndpoint,
+    projectRoot: config.hardhatRoot
+  })
+}</code></pre>
+  </div>
+</div>
+
+<!-- AGENTS: AUDIT -->
+<div id="ai-agents-audit" class="section">
+  <h1>Agent Integrations</h1>
+  <h2>AI-Powered Auditing</h2>
+
+  <div class="card card-teal">
+    <h3>The Killer App: AI + EDR + Slang = Automated Audit Pipeline</h3>
+    <p>This is potentially the highest-value AI integration for the Ethereum ecosystem:</p>
+
+    <ol>
+      <li><strong>Static analysis</strong> (Slang) — parse contract, identify patterns, flag known vulnerability classes</li>
+      <li><strong>Dynamic analysis</strong> (EDR) — fuzz inputs, trace execution paths, find state-dependent bugs</li>
+      <li><strong>AI reasoning</strong> (LLM) — interpret findings, prioritize by severity, suggest fixes, explain in plain English</li>
+      <li><strong>Verification</strong> (Hardhat tests) — generate regression tests for each finding, verify fixes</li>
+    </ol>
+
+    <h3>Differentiation from Existing Tools</h3>
+    <table>
+      <tr><th>Tool</th><th>Approach</th><th>Hardhat AI Audit Advantage</th></tr>
+      <tr><td>Slither</td><td>Static analysis only</td><td>+ Dynamic analysis via EDR + AI reasoning</td></tr>
+      <tr><td>Mythril</td><td>Symbolic execution</td><td>+ Faster (EDR native speed) + natural language reports</td></tr>
+      <tr><td>Manual audit</td><td>Human review</td><td>+ Consistent, fast, always available (human reviews AI output)</td></tr>
+    </table>
+
+    <div class="callout callout-warn">
+      <strong>Critical note:</strong> AI audits should AUGMENT human auditors, not replace them. The output should be a structured report that a human auditor can verify — not a "this contract is safe" stamp. Position this as a tool for auditors, not a replacement.
+    </div>
+  </div>
+</div>
+
+<!-- ROADMAP: PHASE 1 -->
+<div id="ai-roadmap-p1" class="section">
+  <h1>Phased Roadmap</h1>
+  <h2>Phase 1: Foundation (Q1-Q2)</h2>
+
+  <div class="timeline-item active">
+    <div class="phase-label">Phase 1 — Foundation</div>
+    <h3>Hardhat MCP Server (MVP)</h3>
+    <div class="card">
+      <table>
+        <tr><th>Deliverable</th><th>Description</th><th>Effort</th></tr>
+        <tr><td>MCP server scaffold</td><td>TypeScript MCP server wrapping Hardhat CLI commands</td><td>2-3 weeks</td></tr>
+        <tr><td>Core tools: compile, test, deploy</td><td>Wrap existing Hardhat tasks as MCP tools</td><td>2 weeks</td></tr>
+        <tr><td>EDR tools: fork, snapshot, trace</td><td>Direct EDR integration for simulation tools</td><td>3-4 weeks</td></tr>
+        <tr><td>Structured error output</td><td>Machine-readable errors alongside human-readable</td><td>2 weeks</td></tr>
+        <tr><td>Claude Code integration test</td><td>Validate end-to-end with Claude Code as MCP client</td><td>1 week</td></tr>
+      </table>
+
+      <h4>Success Criteria</h4>
+      <ul>
+        <li>Claude Code can compile, test, and deploy a Hardhat project via MCP</li>
+        <li>Errors are actionable (agent can self-correct based on error output)</li>
+        <li>Latency < 2x vs CLI for equivalent operations</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ROADMAP: PHASE 2 -->
+<div id="ai-roadmap-p2" class="section">
+  <h1>Phased Roadmap</h1>
+  <h2>Phase 2: Skills (Q2-Q3)</h2>
+
+  <div class="timeline-item">
+    <div class="phase-label">Phase 2 — Skills Layer</div>
+    <h3>Skill Definition Format + Initial Catalog</h3>
+    <div class="card">
+      <table>
+        <tr><th>Deliverable</th><th>Description</th><th>Effort</th></tr>
+        <tr><td>Skill schema spec</td><td>Define JSON schema for skill definitions (inputs, steps, outputs, required tools)</td><td>2 weeks</td></tr>
+        <tr><td>5 official skills</td><td>write-tests, audit-contract, optimize-gas, migrate-hh2-hh3, fork-and-test</td><td>4-6 weeks</td></tr>
+        <tr><td>Skill runner</td><td>Engine that executes skill steps using MCP tools, handles errors and retries</td><td>3-4 weeks</td></tr>
+        <tr><td>Slang integration</td><td>Add slang_analyze as MCP tool for static analysis skills</td><td>2-3 weeks</td></tr>
+      </table>
+
+      <h4>Success Criteria</h4>
+      <ul>
+        <li>Agent can execute "audit this contract" as a single skill invocation</li>
+        <li>Skills produce structured, reviewable output</li>
+        <li>Skills are composable (output of one feeds input of next)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ROADMAP: PHASE 3 -->
+<div id="ai-roadmap-p3" class="section">
+  <h1>Phased Roadmap</h1>
+  <h2>Phase 3: Agent Ecosystem (Q3-Q4)</h2>
+
+  <div class="timeline-item">
+    <div class="phase-label">Phase 3 — Agent Ecosystem</div>
+    <h3>Multi-Agent Support + Registry</h3>
+    <div class="card">
+      <table>
+        <tr><th>Deliverable</th><th>Description</th><th>Effort</th></tr>
+        <tr><td>Skill registry (hosted)</td><td>Discoverable catalog of Hardhat skills, tiered by trust level</td><td>4-6 weeks</td></tr>
+        <tr><td>Agent integration guides</td><td>Documentation for Devin, Cursor, Claude Code, Ralph, OpenClaw</td><td>2-3 weeks</td></tr>
+        <tr><td>Community skill submission</td><td>Contribution workflow for community-authored skills</td><td>2 weeks</td></tr>
+        <tr><td>EDR WASM MCP</td><td>MCP server running in WASM for browser-based agents</td><td>6-8 weeks</td></tr>
+      </table>
+
+      <h4>Success Criteria</h4>
+      <ul>
+        <li>3+ AI agents actively using Hardhat MCP server</li>
+        <li>10+ community-contributed skills in registry</li>
+        <li>Browser-based agents can use EDR via WASM</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ROADMAP: PHASE 4 -->
+<div id="ai-roadmap-p4" class="section">
+  <h1>Phased Roadmap</h1>
+  <h2>Phase 4: Ecosystem Platform (Q4+)</h2>
+
+  <div class="timeline-item">
+    <div class="phase-label">Phase 4 — Platform</div>
+    <h3>Hardhat as the AI-Native Ethereum Development Platform</h3>
+    <div class="card">
+      <table>
+        <tr><th>Deliverable</th><th>Description</th><th>Effort</th></tr>
+        <tr><td>AI audit pipeline</td><td>EDR + Slang + LLM integrated audit workflow</td><td>8-12 weeks</td></tr>
+        <tr><td>Cross-chain AI testing</td><td>Multi-network simulation for AI-driven cross-chain testing</td><td>6-8 weeks</td></tr>
+        <tr><td>Skill marketplace</td><td>Public registry with quality scoring, usage analytics</td><td>4-6 weeks</td></tr>
+        <tr><td>Formal verification assist</td><td>AI-generated formal specifications from NatSpec + code</td><td>Research phase</td></tr>
+      </table>
+
+      <h4>Vision</h4>
+      <div class="callout callout-tip" style="border-color: var(--accent-teal);">
+        <strong>End state:</strong> Every AI coding agent that writes Solidity uses Hardhat's MCP server to compile, test, and deploy. Hardhat's skill registry is the standard for Ethereum AI development workflows. Nomic doesn't build the AI — Nomic builds the platform that every AI uses.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RISKS -->
+<div id="ai-risks" class="section">
+  <h1>Risks & Open Questions</h1>
+
+  <table>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+    <tr><td>MCP standard doesn't win</td><td>Investment in MCP-specific tooling wasted</td><td>Keep tool implementations abstract; MCP is just the transport layer. Can adapt to alternative protocols.</td></tr>
+    <tr><td>AI-generated code quality is too low</td><td>Hardhat MCP tools used to deploy bad contracts</td><td>Skills should include verification steps (tests, coverage, audit). The tool should make it hard to skip checks.</td></tr>
+    <tr><td>Security of AI-exposed tools</td><td>Agents executing deploy/transfer with real funds</td><td>MCP tools should have explicit safety modes: simulation-only vs live. Default to simulation.</td></tr>
+    <tr><td>Foundry builds AI integration first</td><td>Lose first-mover advantage in AI-native development</td><td>Move fast on Phase 1. MCP server MVP is small and high-impact.</td></tr>
+    <tr><td>Skill quality variance</td><td>Bad community skills damage Hardhat reputation</td><td>Tiered registry with official/verified/community levels. Quality scoring.</td></tr>
+    <tr><td>Team bandwidth</td><td>AI integration competes with HH3 migration, core stability</td><td>Phase 1 is small (1-2 engineers, 2-3 months). Validate before expanding.</td></tr>
+  </table>
+
+  <h2>Open Questions</h2>
+  <div class="card card-orange">
+    <ul>
+      <li>Should the MCP server be a Hardhat plugin or a standalone package?</li>
+      <li>How should AI-generated test results be distinguished from human-written tests in coverage reports?</li>
+      <li>Should skills have cost/time estimates so agents can optimize workflow selection?</li>
+      <li>How to handle AI agent access to private keys during deploy operations? (Key management is a product decision)</li>
+      <li>Should Nomic partner with a specific AI agent (e.g., Claude Code) for launch, or go multi-agent from day 1?</li>
+      <li>What's the right governance model for the skill registry? (Nomic-maintained vs DAO-governed vs fully open)</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-roadmap -->
+
+
+<!-- ================================================================== -->
+<!-- TAB 4: STORY BRIDGES                                                -->
+<!-- ================================================================== -->
+<div id="tab-stories" class="tab-content">
+<div class="page-layout">
+<div class="main-content" style="max-width: 1000px; margin: 0 auto;">
+
+  <h1>Story Bridges — Your Experience → Nomic Needs</h1>
+  <p class="subtitle">Quick-reference for connecting your background to their questions.</p>
+
+  <table>
+    <tr><th>Nomic Need</th><th>Your Story</th><th>Bridge Statement</th></tr>
+    <tr>
+      <td>Local simulation as product</td>
+      <td>Hiero Solo CLI</td>
+      <td>"I've product-led a CLI for local test networks — same problem, same personas. I proposed maintaining a lightweight fast-start tool independently of the full K8s deployment."</td>
+    </tr>
+    <tr>
+      <td>0→1 developer platform</td>
+      <td>Coinbase Node</td>
+      <td>"I shipped a 0→1 Ethereum RPC platform at Coinbase — from no product to production with 3 engineering teams in 8 months."</td>
+    </tr>
+    <tr>
+      <td>Migration leadership</td>
+      <td>Coinbase K8s migration (45 services)</td>
+      <td>"I drove migration of 45 services to containers. Migration safety is measured by completion rate, not feature count."</td>
+    </tr>
+    <tr>
+      <td>API lifecycle management</td>
+      <td>Coinbase Node API + Solo CLI</td>
+      <td>"I've managed API surfaces where the interface IS the product — JSON-RPC compliance at Coinbase, CLI design at Hiero."</td>
+    </tr>
+    <tr>
+      <td>OSS ecosystem coordination</td>
+      <td>Protocol Labs IPFS/Filecoin</td>
+      <td>"I've done ecosystem-as-user product work at Protocol Labs — coordinating across independent open-source teams."</td>
+    </tr>
+    <tr>
+      <td>Multi-persona product design</td>
+      <td>Coinbase Node (enterprise + new devs) / Solo (5 personas)</td>
+      <td>"Both Coinbase Node and Solo had to serve radically different user populations through a single product surface."</td>
+    </tr>
+    <tr>
+      <td>Governance / compliance</td>
+      <td>Coinbase deletion program (43 teams)</td>
+      <td>"I built governance models that satisfy audits without crushing velocity — 43 teams, compliance-driven."</td>
+    </tr>
+    <tr>
+      <td>Reliability / metrics</td>
+      <td>TelIT/Mobilogix (5600 devices, 6 continents)</td>
+      <td>"I own reliability outcomes across complex dependency graphs — 5600 devices, 6 continents."</td>
+    </tr>
+  </table>
+
+  <h2>Weak Spots — Prepared Responses</h2>
+
+  <div class="card card-orange">
+    <h3>Timezone (UTC-8)</h3>
+    <p>"I saw your UTC+2 to -4 window. I'm in LA — 5am my time is 1pm CET. I've run programs across US/China/Europe for years. Happy to discuss concrete overlap mechanics."</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Not a Career Ethereum PM</h3>
+    <p>"I'm not posturing as a runtime engineer. My value is shaping roadmap, protecting developer trust, and building the operating system for a small, technical team to ship hard things."</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>TPM-Heavy Perception</h3>
+    <p>"My strongest work has been product-led: Solo CLI at Hedera, 0→1 platform at Coinbase. TPM skills mean I can also run the multi-repo, cross-team execution this role demands."</p>
+  </div>
+
+  <div class="card card-orange">
+    <h3>Hardhat 3 Depth</h3>
+    <p>"I've done the tutorial, studied the migration guide, and can speak to the strategic direction. I'll close remaining gaps fast through structured learning and engineer pairing."</p>
+  </div>
+
+  <h2>Closing Statement</h2>
+  <div class="card card-accent">
+    <blockquote style="border: none; background: none; padding: 0; margin: 0; font-style: normal;">
+      "I'm drawn to Nomic because you're building high-leverage public goods where developer trust is the product. Hardhat 3 and EDR are at exactly the stage where a senior technical PM can have the most impact — migration safety, API productization, and keeping a small team focused on what matters most. I've done this work before in analogous systems, and I'd be excited to bring that to Ethereum's most important developer platform."
+    </blockquote>
+  </div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-stories -->
+
+
+<!-- ================================================================== -->
+<!-- TAB 5: CLOSING & QUESTIONS                                          -->
+<!-- ================================================================== -->
+<div id="tab-closing" class="tab-content">
+<div class="page-layout">
+<div class="main-content" style="max-width: 1000px; margin: 0 auto;">
+
+  <h1>Closing & Questions to Ask</h1>
+  <p class="subtitle">Pick your best 3-4 questions. Save 5 minutes at the end.</p>
+
+  <h2>Questions to Ask Them</h2>
+
+  <div class="card card-accent">
+    <h3>1. Migration Friction</h3>
+    <p>"What's the current biggest source of Hardhat 3 user friction: migration, plugin breakage, docs, or regressions?"</p>
+    <p class="subtitle">Why ask: Shows you're thinking about the real problems, not just features.</p>
+  </div>
+
+  <div class="card card-green">
+    <h3>2. EDR API Path</h3>
+    <p>"Where is EDR on the path from internal beta API to stable external? What would success look like this year?"</p>
+    <p class="subtitle">Why ask: Directly relevant to your role; shows you understand the API lifecycle challenge.</p>
+  </div>
+
+  <div class="card card-purple">
+    <h3>3. Roadmap Governance</h3>
+    <p>"How are roadmap decisions made across Hardhat, EDR, and Slang — who are the internal stakeholders?"</p>
+    <p class="subtitle">Why ask: Shows you're thinking about org dynamics, not just product features.</p>
+  </div>
+
+  <div class="card card-teal">
+    <h3>4. Role Balance</h3>
+    <p>"What's the expected balance of product discovery vs program execution in this role?"</p>
+    <p class="subtitle">Why ask: Clarifies whether they need a PM or a TPM. You can do both.</p>
+  </div>
+
+  <div class="card">
+    <h3>5. Multi-Chain Scope</h3>
+    <p>"How do you think about multi-chain simulation scope: must-have vs ecosystem plugin surface?"</p>
+    <p class="subtitle">Why ask: Tests whether they've thought about the plugin-vs-core boundary.</p>
+  </div>
+
+  <h2>Reminders</h2>
+  <div class="callout callout-warn">
+    <ul>
+      <li>Address timezone in the first 5 minutes — proactive = confident</li>
+      <li>Don't claim to be a Rust/EVM implementer</li>
+      <li>Don't pitch revenue roadmaps — Nomic is impact-driven</li>
+      <li>Be honest about what you don't know</li>
+      <li>Thank them for their time — they're builders, not interviewers</li>
+    </ul>
+  </div>
+
+</div><!-- /main-content -->
+</div><!-- /page-layout -->
+</div><!-- /tab-closing -->
+
+
+<!-- ================================================================== -->
+<!-- JAVASCRIPT                                                          -->
+<!-- ================================================================== -->
+<script>
+// Tab switching
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  document.querySelector('[data-tab="' + tabId + '"]').classList.add('active');
+}
+
+// Tree toggle
+function toggleTree(label) {
+  const children = label.nextElementSibling;
+  const arrow = label.querySelector('.arrow');
+  if (children && children.classList.contains('tree-children')) {
+    children.classList.toggle('open');
+    if (arrow) arrow.classList.toggle('open');
+  }
+}
+
+// Show section
+function showSection(sectionId) {
+  // Find the active tab's main content
+  const activeTab = document.querySelector('.tab-content.active');
+  activeTab.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(sectionId);
+  if (target) target.classList.add('active');
+}
+
+// Set active tree label
+function setActive(el) {
+  const sidebar = el.closest('.sidebar');
+  if (sidebar) {
+    sidebar.querySelectorAll('.tree-label, .tree-leaf').forEach(l => l.classList.remove('active'));
+  }
+  el.classList.add('active');
+}
+
+// Set active leaf
+function setActiveLeaf(el) {
+  const sidebar = el.closest('.sidebar');
+  if (sidebar) {
+    sidebar.querySelectorAll('.tree-label, .tree-leaf').forEach(l => l.classList.remove('active'));
+  }
+  el.classList.add('active');
+}
+
+// Collapse toggle (main content)
+function toggleCollapse(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  if (body) body.classList.toggle('open');
+}
+
+// Search/filter tree
+function filterTree(query) {
+  const sidebar = document.querySelector('.tab-content.active .sidebar');
+  if (!sidebar) return;
+  const leaves = sidebar.querySelectorAll('.tree-leaf');
+  const labels = sidebar.querySelectorAll('.tree-label');
+  const q = query.toLowerCase();
+
+  if (!q) {
+    leaves.forEach(l => l.style.display = '');
+    labels.forEach(l => l.style.display = '');
+    return;
+  }
+
+  leaves.forEach(leaf => {
+    const match = leaf.textContent.toLowerCase().includes(q);
+    leaf.style.display = match ? '' : 'none';
+    // Open parent if match
+    if (match) {
+      const parent = leaf.closest('.tree-children');
+      if (parent) parent.classList.add('open');
+      const parentArrow = parent?.previousElementSibling?.querySelector('.arrow');
+      if (parentArrow) parentArrow.classList.add('open');
+    }
+  });
+}
+
+// Initialize: add data-tab attributes
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  if (!btn.dataset.tab) {
+    const text = btn.textContent.trim().toLowerCase();
+    if (text.includes('scenario')) btn.dataset.tab = 'interview';
+    else if (text.includes('walkthrough')) btn.dataset.tab = 'walkthrough';
+    else if (text.includes('roadmap')) btn.dataset.tab = 'roadmap';
+    else if (text.includes('story')) btn.dataset.tab = 'stories';
+    else if (text.includes('closing')) btn.dataset.tab = 'closing';
+  }
+});
+</script>
+
+</body>
+</html>
